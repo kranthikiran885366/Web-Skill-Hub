@@ -33,14 +33,14 @@ function Router() {
       <ScrollToTop />
       <Switch>
         <Route path="/" component={Home} />
-        <Route path="/jobs" component={Jobs} />
-        <Route path="/jobs/:id" component={JobDetail} />
-        <Route path="/companies" component={Companies} />
-        <Route path="/companies/:id" component={CompanyDetail} />
+        <Route path="/courses" component={Jobs} />
+        <Route path="/courses/:id" component={JobDetail} />
+        <Route path="/providers" component={Companies} />
+        <Route path="/providers/:id" component={CompanyDetail} />
         <Route path="/login" component={Login} />
         <Route path="/signup" component={Signup} />
         <Route path="/profile" component={Profile} />
-        <Route path="/post-job" component={PostJob} />
+        <Route path="/create-course" component={PostJob} />
         <Route path="/dashboard" component={Dashboard} />
         <Route component={NotFound} />
       </Switch>

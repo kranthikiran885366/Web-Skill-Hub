@@ -5,26 +5,30 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-export function formatSalary(min, max, currency = "INR") {
-  const formatter = new Intl.NumberFormat("en-IN", {
+// Format a course price in INR. Courses can be free (0). When min === max,
+// just one price is shown. Otherwise a range. Lakhs formatting is dropped
+// because course prices are typically a few thousand rupees.
+export function formatPrice(min, max, currency = "INR") {
+  if (min == null && max == null) return "Free";
+  if (!min && !max) return "Free";
+  const fmt = new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: currency,
+    currency,
     maximumFractionDigits: 0,
   });
+  if (min && max && min !== max) return `${fmt.format(min)} – ${fmt.format(max)}`;
+  return fmt.format(min || max);
+}
 
-  if (min && max) {
-    // Show in Lakhs if INR and large enough
-    if (currency === "INR" && min >= 100000) {
-      return `₹${min / 100000}L - ₹${max / 100000}L`;
-    }
-    return `${formatter.format(min)} - ${formatter.format(max)}`;
-  } else if (min) {
-    if (currency === "INR" && min >= 100000) {
-      return `₹${min / 100000}L+`;
-    }
-    return `${formatter.format(min)}+`;
-  }
-  return "Not disclosed";
+// Backwards-compatible alias used by older code paths.
+export const formatSalary = formatPrice;
+
+export function formatDuration(weeks) {
+  if (!weeks) return "";
+  if (weeks === 1) return "1 week";
+  if (weeks < 8) return `${weeks} weeks`;
+  if (weeks % 4 === 0) return `${weeks / 4} months`;
+  return `${weeks} weeks`;
 }
 
 export function formatDate(dateString) {

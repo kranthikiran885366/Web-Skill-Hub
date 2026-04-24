@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Briefcase, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth.js";
@@ -11,11 +11,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import logoUrl from "/connect2code-logo.png?url";
 
 const navLinks = [
   { href: "/", label: "Home" },
-  { href: "/jobs", label: "Jobs" },
-  { href: "/companies", label: "Companies" },
+  { href: "/courses", label: "Courses" },
+  { href: "/providers", label: "Providers" },
 ];
 
 export default function Navbar() {
@@ -36,12 +37,10 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-transform group-hover:scale-105">
-            <Briefcase className="h-5 w-5" strokeWidth={2.5} />
-          </div>
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <img src={import.meta.env.BASE_URL + "connect2code-logo.png"} alt="Connect2Code" className="h-9 w-9 rounded-lg object-contain transition-transform group-hover:scale-105" />
           <span className="text-xl font-bold tracking-tight">
-            Job<span className="text-primary">Portal</span>
+            connect<span className="text-primary">2</span>code
           </span>
         </Link>
 
@@ -72,8 +71,8 @@ export default function Navbar() {
           {user ? (
             <>
               {user.role === "recruiter" ? (
-                <Link href="/post-job">
-                  <Button className="bg-primary text-primary-foreground hover:opacity-90">Post a Job</Button>
+                <Link href="/create-course">
+                  <Button className="bg-primary text-primary-foreground hover:opacity-90">Create a Course</Button>
                 </Link>
               ) : null}
               <DropdownMenu>
@@ -95,7 +94,7 @@ export default function Navbar() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setLocation("/profile")}>My profile</DropdownMenuItem>
                   {user.role === "recruiter" && (
-                    <DropdownMenuItem onClick={() => setLocation("/dashboard")}>Recruiter dashboard</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setLocation("/dashboard")}>Instructor dashboard</DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-destructive">Sign out</DropdownMenuItem>
@@ -108,7 +107,7 @@ export default function Navbar() {
                 <Button variant="outline">Log In</Button>
               </Link>
               <Link href="/signup">
-                <Button className="bg-primary text-primary-foreground hover:opacity-90">Join For Free</Button>
+                <Button className="bg-primary text-primary-foreground hover:opacity-90">Join Free</Button>
               </Link>
             </>
           )}
@@ -139,8 +138,8 @@ export default function Navbar() {
                     <Button variant="outline" className="w-full">My profile</Button>
                   </Link>
                   {user.role === "recruiter" && (
-                    <Link href="/post-job" onClick={() => setOpen(false)}>
-                      <Button className="w-full bg-primary text-primary-foreground">Post a Job</Button>
+                    <Link href="/create-course" onClick={() => setOpen(false)}>
+                      <Button className="w-full bg-primary text-primary-foreground">Create a Course</Button>
                     </Link>
                   )}
                   <Button variant="outline" className="w-full" onClick={() => { handleLogout(); setOpen(false); }}>Sign out</Button>
@@ -151,7 +150,7 @@ export default function Navbar() {
                     <Button variant="outline" className="w-full">Log In</Button>
                   </Link>
                   <Link href="/signup" onClick={() => setOpen(false)}>
-                    <Button className="w-full bg-primary text-primary-foreground">Join For Free</Button>
+                    <Button className="w-full bg-primary text-primary-foreground">Join Free</Button>
                   </Link>
                 </>
               )}

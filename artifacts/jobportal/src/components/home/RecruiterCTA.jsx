@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Check } from "lucide-react";
 
 const points = [
-  "Reach 2.4M+ active candidates across India",
-  "Smart AI matching to find the right fit fast",
-  "Free first job posting · pay only when you hire",
+  "Reach 1.2M+ active learners across India",
+  "Smart matching across cohorts, levels and topics",
+  "Free to publish your first course · share revenue when learners enrol",
 ];
 
 export default function RecruiterCTA() {
@@ -18,12 +18,12 @@ export default function RecruiterCTA() {
 
           <div className="relative grid md:grid-cols-2 gap-8 items-center">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-80">For Recruiters</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-80">For Instructors</p>
               <h2 className="mt-3 text-3xl md:text-4xl font-bold leading-tight">
-                Hire the next great addition to your team
+                Teach what you know. Inspire who's next.
               </h2>
               <p className="mt-3 text-base opacity-90 leading-relaxed">
-                Post a job in minutes, get matched with qualified candidates, and build the team you've always wanted.
+                Publish a course in minutes, get matched with motivated learners, and grow a teaching practice you love.
               </p>
               <ul className="mt-6 space-y-2.5">
                 {points.map((p) => (
@@ -36,14 +36,14 @@ export default function RecruiterCTA() {
                 ))}
               </ul>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/post-job">
+                <Link href="/create-course">
                   <Button size="lg" className="bg-white text-primary hover:bg-white/90 gap-2">
-                    Post a Job <ArrowRight className="h-4 w-4" />
+                    Create a Course <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/signup">
                   <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white">
-                    Create recruiter account
+                    Become an instructor
                   </Button>
                 </Link>
               </div>
@@ -52,20 +52,20 @@ export default function RecruiterCTA() {
             <div className="relative">
               <div className="rounded-2xl bg-white text-foreground shadow-2xl p-6 max-w-sm md:ml-auto">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">R</div>
+                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">C2</div>
                   <div>
-                    <p className="text-sm font-semibold">Razorpay</p>
-                    <p className="text-xs text-muted-foreground">Posted 3 jobs this week</p>
+                    <p className="text-sm font-semibold">Connect2Code Academy</p>
+                    <p className="text-xs text-muted-foreground">Launched 3 cohorts this week</p>
                   </div>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div className="rounded-lg border border-border p-3">
-                    <p className="text-sm font-medium">Senior Frontend Engineer</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">87 applicants · Bangalore</p>
+                    <p className="text-sm font-medium">Full-Stack Bootcamp · Cohort 14</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">324 learners enrolled · 16 weeks</p>
                   </div>
                   <div className="rounded-lg border border-border p-3">
-                    <p className="text-sm font-medium">Content Marketing Manager</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">42 applicants · Remote</p>
+                    <p className="text-sm font-medium">Deep Learning with PyTorch</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">198 learners enrolled · Live</p>
                   </div>
                 </div>
               </div>

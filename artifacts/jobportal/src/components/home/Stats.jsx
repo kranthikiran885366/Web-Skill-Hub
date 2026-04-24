@@ -1,8 +1,8 @@
 const stats = [
-  { value: "50K+", label: "Active jobs" },
-  { value: "12K+", label: "Companies" },
-  { value: "2.4M", label: "Job seekers" },
-  { value: "98%", label: "Recruiter satisfaction" },
+  { value: "900+", label: "Live courses" },
+  { value: "180+", label: "Provider partners" },
+  { value: "1.2M", label: "Active learners" },
+  { value: "96%", label: "Course satisfaction" },
 ];
 
 export default function Stats() {
