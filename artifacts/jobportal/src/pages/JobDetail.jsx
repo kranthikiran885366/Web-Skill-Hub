@@ -10,10 +10,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useApplications, useSavedJobs } from "@/hooks/useJobsData.js";
+import { useCart } from "@/hooks/useCart.js";
+import { useReviews } from "@/hooks/useReviews.js";
 import { formatPrice, formatDate, formatDuration } from "@/utils/helpers.js";
-import { MapPin, IndianRupee, Clock, Users, Bookmark, BookmarkCheck, Building2, CheckCircle2, ArrowLeft, Star, Hourglass, Signal, GraduationCap } from "lucide-react";
+import { buildCurriculum } from "@/data/curriculum.js";
+import {
+  MapPin, IndianRupee, Clock, Users, Bookmark, BookmarkCheck, Building2, CheckCircle2,
+  ArrowLeft, Star, Hourglass, Signal, GraduationCap, ShoppingCart, Share2, Award, Globe2
+} from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import Curriculum from "@/components/jobs/Curriculum.jsx";
+import Reviews from "@/components/jobs/Reviews.jsx";
+import CourseFAQ from "@/components/jobs/CourseFAQ.jsx";
+import WhatYoullLearn from "@/components/jobs/WhatYoullLearn.jsx";
 
 export default function JobDetail() {
   const [, params] = useRoute("/courses/:id");
@@ -24,8 +35,11 @@ export default function JobDetail() {
   const { user } = useAuth();
   const { toggle, isSaved } = useSavedJobs(user?.id);
   const { apply, hasApplied } = useApplications(user?.id);
+  const { add: addToCart, has: inCart } = useCart(user?.id);
+  const { rating } = useReviews(id, user?.id);
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
+  const modules = useMemo(() => (job ? buildCurriculum(job) : []), [job]);
 
   if (!job) {
     return (
@@ -46,6 +60,7 @@ export default function JobDetail() {
   const applied = user ? hasApplied(job.id) : false;
   const saved = user ? isSaved(job.id) : false;
   const isFree = !job.salary?.max;
+  const inCartAlready = user ? inCart(job.id) : false;
 
   function handleApply() {
     if (!user) {
@@ -59,7 +74,7 @@ export default function JobDetail() {
   function confirmApply() {
     try {
       apply(job.id);
-      toast({ title: "Enrolment confirmed", description: `You're now enrolled in ${job.title} by ${job.company}.` });
+      toast({ title: "Enrolment confirmed", description: `You're now enrolled in ${job.title}.` });
       setOpen(false);
     } catch (e) {
       toast({ title: "Couldn't enrol", description: e.message, variant: "destructive" });
@@ -75,6 +90,29 @@ export default function JobDetail() {
     toast({ title: saved ? "Removed from saved" : "Saved" });
   }
 
+  function handleAddToCart() {
+    if (!user) {
+      setLocation("/login?next=" + encodeURIComponent(`/courses/${job.id}`));
+      return;
+    }
+    try {
+      addToCart(job.id);
+      toast({ title: "Added to cart", description: "Check out from your cart any time." });
+    } catch (e) {
+      toast({ title: "Couldn't add", description: e.message, variant: "destructive" });
+    }
+  }
+
+  function handleShare() {
+    const url = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: job.title, url }).catch(() => {});
+    } else {
+      navigator.clipboard?.writeText(url);
+      toast({ title: "Link copied", description: "Share it with anyone who'd love this course." });
+    }
+  }
+
   return (
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
@@ -87,6 +125,16 @@ export default function JobDetail() {
             <div className="flex items-start gap-4">
               <CompanyLogo company={company} size="xl" />
               <div>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <Badge variant="secondary" className="capitalize">{job.category.replace(/-/g, " ")}</Badge>
+                  <Badge className="bg-primary/10 text-primary border-0">{job.type}</Badge>
+                  {rating.count > 0 && (
+                    <span className="inline-flex items-center gap-1 text-sm font-medium">
+                      <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
+                      {rating.average} <span className="text-muted-foreground">({rating.count})</span>
+                    </span>
+                  )}
+                </div>
                 <h1 className="text-2xl md:text-3xl font-bold leading-tight">{job.title}</h1>
                 <p className="mt-1 text-muted-foreground">
                   <Link href={`/providers/${job.companyId}`} className="hover:text-primary font-medium text-foreground">
@@ -108,20 +156,45 @@ export default function JobDetail() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 md:flex-col md:items-stretch md:w-56">
+            <div className="flex items-center gap-2 md:flex-col md:items-stretch md:w-60">
               {applied ? (
-                <Button disabled className="md:w-full bg-secondary text-secondary-foreground gap-2">
-                  <CheckCircle2 className="h-4 w-4" /> Enrolled
-                </Button>
+                <>
+                  <Button disabled className="md:w-full bg-secondary text-secondary-foreground gap-2">
+                    <CheckCircle2 className="h-4 w-4" /> Enrolled
+                  </Button>
+                  <Link href={`/learn/${job.id}`}>
+                    <Button className="md:w-full bg-primary text-primary-foreground gap-2">
+                      <GraduationCap className="h-4 w-4" /> Continue learning
+                    </Button>
+                  </Link>
+                </>
               ) : (
-                <Button size="lg" onClick={handleApply} className="md:w-full bg-primary text-primary-foreground hover:opacity-90">
-                  {isFree ? "Enrol for Free" : "Enrol Now"}
-                </Button>
+                <>
+                  <Button size="lg" onClick={handleApply} className="md:w-full bg-primary text-primary-foreground hover:opacity-90">
+                    {isFree ? "Enrol for Free" : "Enrol Now"}
+                  </Button>
+                  {!isFree && (
+                    <Button
+                      variant="outline"
+                      onClick={handleAddToCart}
+                      disabled={inCartAlready}
+                      className="md:w-full gap-2"
+                    >
+                      <ShoppingCart className="h-4 w-4" />
+                      {inCartAlready ? "In cart" : "Add to cart"}
+                    </Button>
+                  )}
+                </>
               )}
-              <Button variant="outline" onClick={handleSave} className="md:w-full gap-2">
-                {saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-                {saved ? "Saved" : "Save course"}
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={handleSave} className="flex-1 gap-2">
+                  {saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                  {saved ? "Saved" : "Save"}
+                </Button>
+                <Button variant="outline" onClick={handleShare} className="flex-1 gap-2">
+                  <Share2 className="h-4 w-4" /> Share
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground text-center md:text-left mt-1 inline-flex items-center gap-1 justify-center md:justify-start">
                 <Users className="h-3 w-3" /> {job.applicants.toLocaleString("en-IN")} learners enrolled
               </p>
@@ -131,62 +204,65 @@ export default function JobDetail() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 md:px-8 py-10 grid lg:grid-cols-[1fr_320px] gap-8">
-        <article className="space-y-8">
-          <section>
-            <h2 className="text-lg font-semibold">About this course</h2>
-            <p className="mt-3 text-muted-foreground leading-relaxed">{job.description}</p>
-          </section>
+        <article>
+          <Tabs defaultValue="overview" className="w-full">
+            <TabsList className="w-full justify-start overflow-x-auto">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="curriculum">Curriculum</TabsTrigger>
+              <TabsTrigger value="reviews">Reviews {rating.count > 0 && <span className="ml-1 text-xs text-muted-foreground">({rating.count})</span>}</TabsTrigger>
+              <TabsTrigger value="faq">FAQ</TabsTrigger>
+            </TabsList>
 
-          <section>
-            <h2 className="text-lg font-semibold">Prerequisites</h2>
-            <ul className="mt-3 space-y-2">
-              {job.requirements.map((r) => (
-                <li key={r} className="flex items-start gap-2.5 text-sm text-muted-foreground">
-                  <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                  <span>{r}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+            <TabsContent value="overview" className="mt-6 space-y-8">
+              <WhatYoullLearn course={job} />
+              <section>
+                <h2 className="text-lg font-semibold">About this course</h2>
+                <p className="mt-3 text-muted-foreground leading-relaxed">{job.description}</p>
+              </section>
+              <section>
+                <h2 className="text-lg font-semibold">Topics covered</h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {job.skills.map((s) => (
+                    <Badge key={s} variant="secondary" className="text-sm font-normal py-1.5 px-3">{s}</Badge>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2 className="text-lg font-semibold">Prerequisites</h2>
+                <ul className="mt-3 space-y-2">
+                  {job.requirements.map((r) => (
+                    <li key={r} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section>
+                <h2 className="text-lg font-semibold">Course details</h2>
+                <dl className="mt-3 grid grid-cols-2 gap-4 text-sm">
+                  <Detail label="Program type" value={job.type} icon={GraduationCap} />
+                  <Detail label="Format" value={job.workMode} icon={Globe2} />
+                  <Detail label="Location" value={job.location} icon={MapPin} />
+                  <Detail label="Duration" value={formatDuration(job.experience.max)} icon={Hourglass} />
+                  <Detail label="Level" value={job.level || "All levels"} icon={Signal} />
+                  <Detail label="Price" value={isFree ? "Free" : formatPrice(job.salary.min, job.salary.max, job.salary.currency)} icon={IndianRupee} />
+                </dl>
+              </section>
+            </TabsContent>
 
-          <section>
-            <h2 className="text-lg font-semibold">Topics covered</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {job.skills.map((s) => (
-                <Badge key={s} variant="secondary" className="text-sm font-normal py-1.5 px-3">{s}</Badge>
-              ))}
-            </div>
-          </section>
+            <TabsContent value="curriculum" className="mt-6">
+              <Curriculum modules={modules} />
+            </TabsContent>
 
-          <section>
-            <h2 className="text-lg font-semibold">Course details</h2>
-            <dl className="mt-3 grid grid-cols-2 gap-4 text-sm">
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Program type</dt>
-                <dd className="mt-0.5 font-medium inline-flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5" /> {job.type}</dd>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Format</dt>
-                <dd className="mt-0.5 font-medium">{job.workMode}</dd>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Location</dt>
-                <dd className="mt-0.5 font-medium">{job.location}</dd>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Duration</dt>
-                <dd className="mt-0.5 font-medium">{formatDuration(job.experience.max)}</dd>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Level</dt>
-                <dd className="mt-0.5 font-medium">{job.level || "All levels"}</dd>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <dt className="text-xs text-muted-foreground">Price</dt>
-                <dd className="mt-0.5 font-medium">{isFree ? "Free" : formatPrice(job.salary.min, job.salary.max, job.salary.currency)}</dd>
-              </div>
-            </dl>
-          </section>
+            <TabsContent value="reviews" className="mt-6">
+              <Reviews courseId={job.id} />
+            </TabsContent>
+
+            <TabsContent value="faq" className="mt-6">
+              <CourseFAQ course={job} />
+            </TabsContent>
+          </Tabs>
         </article>
 
         <aside className="space-y-6">
@@ -207,11 +283,22 @@ export default function JobDetail() {
                 <div><dt className="text-muted-foreground">Size</dt><dd className="font-medium">{company.size}</dd></div>
                 <div className="col-span-2"><dt className="text-muted-foreground">Headquarters</dt><dd className="font-medium inline-flex items-center gap-1"><Building2 className="h-3 w-3" />{company.headquarters}</dd></div>
               </div>
-              <Link href={`/providers/${company.id}`} className="mt-4 inline-block">
+              <Link href={`/providers/${company.id}`} className="mt-4 inline-block w-full">
                 <Button variant="outline" size="sm" className="w-full">View provider profile</Button>
               </Link>
             </div>
           )}
+
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="font-semibold inline-flex items-center gap-2"><Award className="h-4 w-4 text-primary" /> What's included</h3>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />{modules.length} modules of content</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />{modules.reduce((a, m) => a + m.lessons.length, 0)}+ lessons & labs</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Verifiable certificate</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Lifetime access to community</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />7-day refund policy</li>
+            </ul>
+          </div>
         </aside>
       </div>
 
@@ -251,5 +338,16 @@ export default function JobDetail() {
         </DialogContent>
       </Dialog>
     </PageShell>
+  );
+}
+
+function Detail({ label, value, icon: Icon }) {
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium inline-flex items-center gap-1.5">
+        <Icon className="h-3.5 w-3.5" /> {value}
+      </dd>
+    </div>
   );
 }

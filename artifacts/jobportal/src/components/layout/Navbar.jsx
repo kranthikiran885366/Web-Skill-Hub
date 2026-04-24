@@ -1,8 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Menu, X, ShoppingCart, Bell, BookOpen, LayoutDashboard, User, LogOut, Heart } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth.js";
+import { useCart } from "@/hooks/useCart.js";
+import { useNotifications } from "@/hooks/useNotifications.js";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,18 +13,27 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import logoUrl from "/connect2code-logo.png?url";
+import { formatDate } from "@/utils/helpers.js";
+import Logo from "@/components/common/Logo.jsx";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/courses", label: "Courses" },
   { href: "/providers", label: "Providers" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/about", label: "About" },
 ];
 
 export default function Navbar() {
   const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
+  const { count } = useCart(user?.id);
+  const { items, unread, markRead } = useNotifications();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location]);
 
   function handleLogout() {
     logout();
@@ -35,23 +46,21 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <img src={import.meta.env.BASE_URL + "connect2code-logo.png"} alt="Connect2Code" className="h-9 w-9 rounded-lg object-contain transition-transform group-hover:scale-105" />
-          <span className="text-xl font-bold tracking-tight">
-            connect<span className="text-primary">2</span>code
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
+        <Logo size="md" />
 
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-1">
           {navLinks.map((link) => {
-            const active = location === link.href || (link.href !== "/" && location.startsWith(link.href));
+            const active =
+              location === link.href || (link.href !== "/" && location.startsWith(link.href));
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${active ? "text-primary" : "text-foreground/70 hover:text-foreground"}`}
+                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  active ? "text-primary" : "text-foreground/70 hover:text-foreground"
+                }`}
               >
                 {link.label}
               </Link>
@@ -60,24 +69,84 @@ export default function Navbar() {
           {user?.role === "recruiter" && (
             <Link
               href="/dashboard"
-              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${location.startsWith("/dashboard") ? "text-primary" : "text-foreground/70 hover:text-foreground"}`}
+              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                location.startsWith("/dashboard") ? "text-primary" : "text-foreground/70 hover:text-foreground"
+              }`}
             >
               Dashboard
             </Link>
           )}
+          {user?.role === "seeker" && (
+            <Link
+              href="/my-learning"
+              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                location.startsWith("/my-learning") ? "text-primary" : "text-foreground/70 hover:text-foreground"
+              }`}
+            >
+              My Learning
+            </Link>
+          )}
         </nav>
 
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-1.5">
+          <DropdownMenu onOpenChange={(o) => o && unread > 0 && markRead()}>
+            <DropdownMenuTrigger asChild>
+              <button
+                aria-label="Notifications"
+                className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-border"
+              >
+                <Bell className="h-5 w-5 text-foreground/70" />
+                {unread > 0 && (
+                  <span className="absolute top-1.5 right-1.5 grid h-4 min-w-4 px-1 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80 p-0">
+              <div className="px-3 py-2.5 border-b border-border">
+                <p className="text-sm font-semibold">Notifications</p>
+                <p className="text-xs text-muted-foreground">{items.length} updates</p>
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {items.length === 0 ? (
+                  <p className="p-6 text-center text-sm text-muted-foreground">You're all caught up.</p>
+                ) : (
+                  items.map((n) => (
+                    <Link key={n.id} href={n.href}>
+                      <div className="px-3 py-2.5 hover-elevate cursor-pointer border-b border-border/60 last:border-0">
+                        <p className="text-sm font-medium leading-tight">{n.title}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{n.body}</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">{formatDate(n.at)}</p>
+                      </div>
+                    </Link>
+                  ))
+                )}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Link href="/cart" aria-label="Cart">
+            <button className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-border">
+              <ShoppingCart className="h-5 w-5 text-foreground/70" />
+              {count > 0 && (
+                <span className="absolute top-1.5 right-1.5 grid h-4 min-w-4 px-1 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                  {count}
+                </span>
+              )}
+            </button>
+          </Link>
+
           {user ? (
             <>
               {user.role === "recruiter" ? (
                 <Link href="/create-course">
-                  <Button className="bg-primary text-primary-foreground hover:opacity-90">Create a Course</Button>
+                  <Button className="bg-primary text-primary-foreground hover:opacity-90 ml-1">Create Course</Button>
                 </Link>
               ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 rounded-full pl-1 pr-3 py-1 hover-elevate border border-transparent hover:border-border transition-colors">
+                  <button className="ml-1 flex items-center gap-2 rounded-full pl-1 pr-3 py-1 hover-elevate border border-transparent hover:border-border transition-colors">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-semibold">
                         {initials(user.name)}
@@ -86,25 +155,40 @@ export default function Navbar() {
                     <span className="text-sm font-medium">{user.name.split(" ")[0]}</span>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuContent align="end" className="w-56">
                   <div className="px-2 py-2">
                     <p className="text-sm font-medium">{user.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                   </div>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setLocation("/profile")}>My profile</DropdownMenuItem>
-                  {user.role === "recruiter" && (
-                    <DropdownMenuItem onClick={() => setLocation("/dashboard")}>Instructor dashboard</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setLocation("/profile")}>
+                    <User className="h-4 w-4 mr-2" /> My profile
+                  </DropdownMenuItem>
+                  {user.role === "seeker" ? (
+                    <>
+                      <DropdownMenuItem onClick={() => setLocation("/my-learning")}>
+                        <BookOpen className="h-4 w-4 mr-2" /> My learning
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setLocation("/wishlist")}>
+                        <Heart className="h-4 w-4 mr-2" /> Wishlist
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem onClick={() => setLocation("/dashboard")}>
+                      <LayoutDashboard className="h-4 w-4 mr-2" /> Instructor dashboard
+                    </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">Sign out</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                    <LogOut className="h-4 w-4 mr-2" /> Sign out
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
           ) : (
             <>
               <Link href="/login">
-                <Button variant="outline">Log In</Button>
+                <Button variant="outline" className="ml-1">Log In</Button>
               </Link>
               <Link href="/signup">
                 <Button className="bg-primary text-primary-foreground hover:opacity-90">Join Free</Button>
@@ -122,34 +206,42 @@ export default function Navbar() {
         <div className="md:hidden border-t border-border bg-background">
           <div className="mx-auto max-w-7xl px-4 py-3 space-y-1">
             {navLinks.map((link) => (
-              <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
+              <Link key={link.href} href={link.href} className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
                 {link.label}
               </Link>
             ))}
             {user?.role === "recruiter" && (
-              <Link href="/dashboard" onClick={() => setOpen(false)} className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
+              <Link href="/dashboard" className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
                 Dashboard
               </Link>
             )}
+            {user?.role === "seeker" && (
+              <Link href="/my-learning" className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
+                My learning
+              </Link>
+            )}
+            <Link href="/cart" className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
+              Cart {count > 0 && <span className="ml-1 text-primary font-bold">({count})</span>}
+            </Link>
             <div className="pt-2 border-t border-border space-y-2">
               {user ? (
                 <>
-                  <Link href="/profile" onClick={() => setOpen(false)}>
+                  <Link href="/profile">
                     <Button variant="outline" className="w-full">My profile</Button>
                   </Link>
                   {user.role === "recruiter" && (
-                    <Link href="/create-course" onClick={() => setOpen(false)}>
+                    <Link href="/create-course">
                       <Button className="w-full bg-primary text-primary-foreground">Create a Course</Button>
                     </Link>
                   )}
-                  <Button variant="outline" className="w-full" onClick={() => { handleLogout(); setOpen(false); }}>Sign out</Button>
+                  <Button variant="outline" className="w-full" onClick={handleLogout}>Sign out</Button>
                 </>
               ) : (
                 <>
-                  <Link href="/login" onClick={() => setOpen(false)}>
+                  <Link href="/login">
                     <Button variant="outline" className="w-full">Log In</Button>
                   </Link>
-                  <Link href="/signup" onClick={() => setOpen(false)}>
+                  <Link href="/signup">
                     <Button className="w-full bg-primary text-primary-foreground">Join Free</Button>
                   </Link>
                 </>

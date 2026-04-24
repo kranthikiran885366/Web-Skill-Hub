@@ -1,5 +1,6 @@
-import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import PageShell from "@/components/layout/PageShell.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
 import { Button } from "@/components/ui/button";
@@ -13,28 +14,40 @@ import { locations } from "@/data/locations.js";
 import { categories } from "@/data/categories.js";
 import { companies } from "@/data/companies.js";
 import { CheckCircle2 } from "lucide-react";
+import FieldError from "@/components/common/FieldError.jsx";
+import { courseSchema } from "@/utils/validation.js";
 
 export default function PostJob() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const [form, setForm] = useState({
-    title: "",
-    company: user?.company || "",
-    companyId: "",
-    location: "Online — Live",
-    workMode: "Live",
-    type: "Course",
-    level: "Intermediate",
-    category: "web-development",
-    durationMin: 8,
-    durationMax: 8,
-    priceMin: 9999,
-    priceMax: 9999,
-    skills: "",
-    description: "",
-    requirements: "",
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(courseSchema),
+    mode: "onTouched",
+    defaultValues: {
+      title: "",
+      company: user?.company || "",
+      companyId: "",
+      location: "Online — Live",
+      workMode: "Live",
+      type: "Course",
+      level: "Intermediate",
+      category: "web-development",
+      durationMin: 8,
+      durationMax: 8,
+      priceMin: 9999,
+      priceMax: 9999,
+      skills: "",
+      description: "",
+      requirements: "",
+    },
   });
 
   if (!user) {
@@ -52,12 +65,9 @@ export default function PostJob() {
     );
   }
 
-  function update(k, v) {
-    setForm((f) => ({ ...f, [k]: v }));
-  }
+  const w = watch();
 
-  function handleSubmit(e) {
-    e.preventDefault();
+  function onSubmit(form) {
     const newJob = createJob({
       title: form.title,
       company: form.company,
@@ -78,6 +88,14 @@ export default function PostJob() {
     setLocation(`/courses/${newJob.id}`);
   }
 
+  function onInvalid() {
+    toast({
+      title: "Please fix the highlighted fields",
+      description: "We've highlighted what needs your attention.",
+      variant: "destructive",
+    });
+  }
+
   return (
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
@@ -87,20 +105,20 @@ export default function PostJob() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mx-auto max-w-3xl px-4 md:px-8 py-10 space-y-8">
+      <form onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate className="mx-auto max-w-3xl px-4 md:px-8 py-10 space-y-8">
         <Section title="Basic information">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field className="sm:col-span-2" label="Course title" required>
-              <Input value={form.title} onChange={(e) => update("title", e.target.value)} required placeholder="Full-Stack Web Development with React & Node" />
+            <Field className="sm:col-span-2" label="Course title" required error={errors.title?.message}>
+              <Input placeholder="Full-Stack Web Development with React & Node" aria-invalid={errors.title ? "true" : undefined} {...register("title")} />
             </Field>
-            <Field label="Provider name" required>
-              <Input value={form.company} onChange={(e) => update("company", e.target.value)} required placeholder="Connect2Code Academy" />
+            <Field label="Provider name" required error={errors.company?.message}>
+              <Input placeholder="Connect2Code Academy" aria-invalid={errors.company ? "true" : undefined} {...register("company")} />
             </Field>
             <Field label="Use existing provider">
-              <Select value={form.companyId} onValueChange={(v) => {
+              <Select value={w.companyId} onValueChange={(v) => {
                 const c = companies.find((x) => x.id === v);
-                update("companyId", v);
-                if (c) update("company", c.name);
+                setValue("companyId", v);
+                if (c) setValue("company", c.name, { shouldValidate: true });
               }}>
                 <SelectTrigger><SelectValue placeholder="Optional" /></SelectTrigger>
                 <SelectContent>
@@ -113,14 +131,14 @@ export default function PostJob() {
 
         <Section title="Course details">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Location" required>
-              <Select value={form.location} onValueChange={(v) => update("location", v)}>
+            <Field label="Location" required error={errors.location?.message}>
+              <Select value={w.location} onValueChange={(v) => setValue("location", v, { shouldValidate: true })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{locations.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
-            <Field label="Format" required>
-              <Select value={form.workMode} onValueChange={(v) => update("workMode", v)}>
+            <Field label="Format" required error={errors.workMode?.message}>
+              <Select value={w.workMode} onValueChange={(v) => setValue("workMode", v, { shouldValidate: true })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Live">Live</SelectItem>
@@ -129,8 +147,8 @@ export default function PostJob() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Program type" required>
-              <Select value={form.type} onValueChange={(v) => update("type", v)}>
+            <Field label="Program type" required error={errors.type?.message}>
+              <Select value={w.type} onValueChange={(v) => setValue("type", v, { shouldValidate: true })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Course">Course</SelectItem>
@@ -140,8 +158,8 @@ export default function PostJob() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Level" required>
-              <Select value={form.level} onValueChange={(v) => update("level", v)}>
+            <Field label="Level" required error={errors.level?.message}>
+              <Select value={w.level} onValueChange={(v) => setValue("level", v, { shouldValidate: true })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Beginner">Beginner</SelectItem>
@@ -150,8 +168,8 @@ export default function PostJob() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Category" required className="sm:col-span-2">
-              <Select value={form.category} onValueChange={(v) => update("category", v)}>
+            <Field label="Category" required className="sm:col-span-2" error={errors.category?.message}>
+              <Select value={w.category} onValueChange={(v) => setValue("category", v, { shouldValidate: true })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
               </Select>
@@ -161,30 +179,36 @@ export default function PostJob() {
 
         <Section title="Duration and price">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Min duration (weeks)">
-              <Input type="number" min={1} value={form.durationMin} onChange={(e) => update("durationMin", e.target.value)} />
+            <Field label="Min duration (weeks)" error={errors.durationMin?.message}>
+              <Input type="number" min={1} max={104} aria-invalid={errors.durationMin ? "true" : undefined} {...register("durationMin", { valueAsNumber: true })} />
             </Field>
-            <Field label="Max duration (weeks)">
-              <Input type="number" min={1} value={form.durationMax} onChange={(e) => update("durationMax", e.target.value)} />
+            <Field label="Max duration (weeks)" error={errors.durationMax?.message}>
+              <Input type="number" min={1} max={104} aria-invalid={errors.durationMax ? "true" : undefined} {...register("durationMax", { valueAsNumber: true })} />
             </Field>
-            <Field label="Min price (INR)">
-              <Input type="number" min={0} value={form.priceMin} onChange={(e) => update("priceMin", e.target.value)} />
+            <Field label="Min price (INR)" error={errors.priceMin?.message}>
+              <Input type="number" min={0} max={500000} aria-invalid={errors.priceMin ? "true" : undefined} {...register("priceMin", { valueAsNumber: true })} />
             </Field>
-            <Field label="Max price (INR) · 0 = free">
-              <Input type="number" min={0} value={form.priceMax} onChange={(e) => update("priceMax", e.target.value)} />
+            <Field label="Max price (INR) · 0 = free" error={errors.priceMax?.message}>
+              <Input type="number" min={0} max={500000} aria-invalid={errors.priceMax ? "true" : undefined} {...register("priceMax", { valueAsNumber: true })} />
             </Field>
           </div>
         </Section>
 
         <Section title="Curriculum">
-          <Field label="Topics covered (comma separated)" required>
-            <Input value={form.skills} onChange={(e) => update("skills", e.target.value)} required placeholder="React, Node.js, MongoDB, Tailwind" />
+          <Field label="Topics covered (comma separated)" required error={errors.skills?.message}>
+            <Input placeholder="React, Node.js, MongoDB, Tailwind" aria-invalid={errors.skills ? "true" : undefined} {...register("skills")} />
           </Field>
-          <Field label="About the course" required>
-            <Textarea rows={5} value={form.description} onChange={(e) => update("description", e.target.value)} required placeholder="What will learners build, learn and walk away with?" />
+          <Field label="About the course" required error={errors.description?.message}>
+            <Textarea rows={5} placeholder="What will learners build, learn and walk away with?" aria-invalid={errors.description ? "true" : undefined} {...register("description")} />
+            <p className="mt-1 text-xs text-muted-foreground">{(w.description || "").length}/2000 characters</p>
           </Field>
-          <Field label="Prerequisites (one per line)" required>
-            <Textarea rows={5} value={form.requirements} onChange={(e) => update("requirements", e.target.value)} required placeholder={"Comfortable with HTML, CSS and basic JavaScript\n8-10 hours per week\nA laptop with at least 8GB RAM"} />
+          <Field label="Prerequisites (one per line)" required error={errors.requirements?.message}>
+            <Textarea
+              rows={5}
+              placeholder={"Comfortable with HTML, CSS and basic JavaScript\n8-10 hours per week\nA laptop with at least 8GB RAM"}
+              aria-invalid={errors.requirements ? "true" : undefined}
+              {...register("requirements")}
+            />
           </Field>
         </Section>
 
@@ -192,8 +216,8 @@ export default function PostJob() {
           <p className="text-sm text-muted-foreground inline-flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-primary" /> Free to publish · Live in seconds
           </p>
-          <Button type="submit" size="lg" className="bg-primary text-primary-foreground hover:opacity-90 px-8">
-            Publish course
+          <Button type="submit" size="lg" disabled={isSubmitting} className="bg-primary text-primary-foreground hover:opacity-90 px-8">
+            {isSubmitting ? "Publishing..." : "Publish course"}
           </Button>
         </div>
       </form>
@@ -210,11 +234,15 @@ function Section({ title, children }) {
   );
 }
 
-function Field({ label, children, required, className = "" }) {
+function Field({ label, children, required, className = "", error }) {
   return (
     <div className={className}>
-      <Label>{label}{required && <span className="text-destructive ml-0.5">*</span>}</Label>
+      <Label>
+        {label}
+        {required && <span className="text-destructive ml-0.5">*</span>}
+      </Label>
       <div className="mt-1.5">{children}</div>
+      <FieldError message={error} />
     </div>
   );
 }

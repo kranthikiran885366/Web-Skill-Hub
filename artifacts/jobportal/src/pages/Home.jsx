@@ -5,6 +5,8 @@ import Companies from "@/components/home/Companies.jsx";
 import FeaturedJobs from "@/components/home/FeaturedJobs.jsx";
 import Stats from "@/components/home/Stats.jsx";
 import RecruiterCTA from "@/components/home/RecruiterCTA.jsx";
+import Testimonials from "@/components/home/Testimonials.jsx";
+import NewsletterBand from "@/components/home/NewsletterBand.jsx";
 
 export default function Home() {
   return (
@@ -12,9 +14,11 @@ export default function Home() {
       <Hero />
       <Stats />
       <Categories />
-      <Companies />
       <FeaturedJobs />
+      <Testimonials />
+      <Companies />
       <RecruiterCTA />
+      <NewsletterBand />
     </PageShell>
   );
 }

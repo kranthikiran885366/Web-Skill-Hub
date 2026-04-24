@@ -1,5 +1,7 @@
-import { Twitter, Linkedin, Github, Instagram } from "lucide-react";
+import { Twitter, Linkedin, Github, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { Link } from "wouter";
+import Logo from "@/components/common/Logo.jsx";
+import NewsletterForm from "@/components/common/NewsletterForm.jsx";
 
 const sections = [
   {
@@ -7,8 +9,9 @@ const sections = [
     links: [
       { label: "Browse Courses", href: "/courses" },
       { label: "Browse Providers", href: "/providers" },
-      { label: "Learning Profile", href: "/profile" },
-      { label: "Career Resources", href: "/courses" },
+      { label: "My Learning", href: "/my-learning" },
+      { label: "Wishlist", href: "/wishlist" },
+      { label: "Pricing", href: "/pricing" },
     ],
   },
   {
@@ -16,17 +19,26 @@ const sections = [
     links: [
       { label: "Create a Course", href: "/create-course" },
       { label: "Instructor Dashboard", href: "/dashboard" },
-      { label: "Become a Partner", href: "/create-course" },
+      { label: "Become a Partner", href: "/about" },
       { label: "Provider Listings", href: "/providers" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "About Us", href: "/" },
-      { label: "Press", href: "/" },
-      { label: "Contact", href: "/" },
-      { label: "Trust & Safety", href: "/" },
+      { label: "About Us", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Help & FAQ", href: "/faq" },
+      { label: "Trust & Safety", href: "/privacy" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Terms of Service", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Cookies", href: "/cookies" },
+      { label: "Contact", href: "/contact" },
     ],
   },
 ];
@@ -35,48 +47,79 @@ export default function Footer() {
   return (
     <footer className="border-t border-border bg-muted/30 mt-24">
       <div className="mx-auto max-w-7xl px-4 md:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_3fr] gap-12">
           <div>
-            <Link href="/" className="flex items-center gap-2.5">
-              <img src={import.meta.env.BASE_URL + "connect2code-logo.png"} alt="Connect2Code" className="h-9 w-9 rounded-lg object-contain" />
-              <span className="text-xl font-bold tracking-tight">
-                connect<span className="text-primary">2</span>code
-              </span>
-            </Link>
-            <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
+            <Logo size="lg" />
+            <p className="mt-5 text-sm text-muted-foreground leading-relaxed max-w-sm">
               India's modern learning platform — connecting ambitious learners with courses that move careers forward.
             </p>
+            <div className="mt-5 space-y-2 text-sm">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <MapPin className="h-4 w-4" /> Koramangala, Bangalore, India
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Mail className="h-4 w-4" /> hello@connect2code.in
+              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Phone className="h-4 w-4" /> +91 80 4000 1234
+              </div>
+            </div>
             <div className="mt-5 flex items-center gap-2">
-              {[Twitter, Linkedin, Github, Instagram].map((Icon, i) => (
-                <a key={i} href="#" className="grid h-9 w-9 place-items-center rounded-md border border-border hover-elevate" aria-label="social link">
+              {[
+                { Icon: Twitter, label: "Twitter" },
+                { Icon: Linkedin, label: "LinkedIn" },
+                { Icon: Github, label: "GitHub" },
+                { Icon: Instagram, label: "Instagram" },
+              ].map(({ Icon, label }) => (
+                <a
+                  key={label}
+                  href="#"
+                  className="grid h-9 w-9 place-items-center rounded-md border border-border hover-elevate"
+                  aria-label={label}
+                >
                   <Icon className="h-4 w-4 text-muted-foreground" />
                 </a>
               ))}
             </div>
           </div>
 
-          {sections.map((sec) => (
-            <div key={sec.title}>
-              <h4 className="text-sm font-semibold text-foreground">{sec.title}</h4>
-              <ul className="mt-4 space-y-2.5">
-                {sec.links.map((l) => (
-                  <li key={l.label}>
-                    <Link href={l.href} className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          <div>
+            <div className="rounded-2xl border border-border bg-card p-5 md:p-6 mb-8">
+              <h4 className="text-base font-semibold">Get the weekly Connect2Code drop</h4>
+              <p className="mt-1 text-sm text-muted-foreground">
+                The 5 best new courses, hand-picked. No spam, unsubscribe in one click.
+              </p>
+              <div className="mt-4">
+                <NewsletterForm variant="inline" />
+              </div>
             </div>
-          ))}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+              {sections.map((sec) => (
+                <div key={sec.title}>
+                  <h4 className="text-sm font-semibold text-foreground">{sec.title}</h4>
+                  <ul className="mt-4 space-y-2.5">
+                    {sec.links.map((l) => (
+                      <li key={l.label}>
+                        <Link href={l.href} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                          {l.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="mt-12 border-t border-border pt-6 flex flex-col md:flex-row items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Connect2Code. All rights reserved.</p>
           <div className="flex items-center gap-5 text-xs text-muted-foreground">
-            <a href="#" className="hover:text-foreground">Privacy</a>
-            <a href="#" className="hover:text-foreground">Terms</a>
-            <a href="#" className="hover:text-foreground">Cookies</a>
+            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms</Link>
+            <Link href="/cookies" className="hover:text-foreground">Cookies</Link>
+            <Link href="/contact" className="hover:text-foreground">Contact</Link>
           </div>
         </div>
       </div>

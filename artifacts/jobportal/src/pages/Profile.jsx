@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import PageShell from "@/components/layout/PageShell.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useApplications, useSavedJobs, useJobs } from "@/hooks/useJobsData.js";
@@ -13,22 +15,33 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import JobCard from "@/components/jobs/JobCard.jsx";
 import { Mail, MapPin, Pencil, Save, X, GraduationCap, Bookmark, FileText } from "lucide-react";
+import FieldError from "@/components/common/FieldError.jsx";
+import { profileSchema } from "@/utils/validation.js";
 
 export default function Profile() {
   const { user, updateProfile } = useAuth();
-  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const allJobs = useJobs();
   const { ids: savedIds } = useSavedJobs(user?.id);
   const { apps } = useApplications(user?.id);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(() => ({
-    name: user?.name || "",
-    headline: user?.headline || "",
-    location: user?.location || "",
-    skills: (user?.skills || []).join(", "),
-    summary: user?.summary || "",
-  }));
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(profileSchema),
+    mode: "onTouched",
+    defaultValues: {
+      name: user?.name || "",
+      headline: user?.headline || "",
+      location: user?.location || "",
+      skills: (user?.skills || []).join(", "),
+      summary: user?.summary || "",
+    },
+  });
 
   if (!user) {
     return (
@@ -46,23 +59,36 @@ export default function Profile() {
   }
 
   const savedJobs = allJobs.filter((j) => savedIds.includes(j.id));
-  const appliedJobs = apps.map((a) => ({ app: a, job: allJobs.find((j) => j.id === a.jobId) })).filter((x) => x.job);
+  const appliedJobs = apps
+    .map((a) => ({ app: a, job: allJobs.find((j) => j.id === a.jobId) }))
+    .filter((x) => x.job);
 
   function initials(name) {
     return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   }
 
-  function handleSave() {
-    const skills = draft.skills.split(",").map((s) => s.trim()).filter(Boolean);
+  function onSubmit(data) {
+    const skills = (data.skills || "").split(",").map((s) => s.trim()).filter(Boolean);
     updateProfile({
-      name: draft.name,
-      headline: draft.headline,
-      location: draft.location,
+      name: data.name,
+      headline: data.headline,
+      location: data.location,
       skills,
-      summary: draft.summary,
+      summary: data.summary,
     });
     toast({ title: "Profile updated" });
     setEditing(false);
+  }
+
+  function startEdit() {
+    reset({
+      name: user.name || "",
+      headline: user.headline || "",
+      location: user.location || "",
+      skills: (user.skills || []).join(", "),
+      summary: user.summary || "",
+    });
+    setEditing(true);
   }
 
   return (
@@ -83,7 +109,7 @@ export default function Profile() {
                 </div>
               </div>
             </div>
-            <Button variant="outline" onClick={() => setEditing((v) => !v)} className="gap-2">
+            <Button variant="outline" onClick={() => (editing ? setEditing(false) : startEdit())} className="gap-2">
               {editing ? <><X className="h-4 w-4" /> Cancel</> : <><Pencil className="h-4 w-4" /> Edit profile</>}
             </Button>
           </div>
@@ -92,35 +118,42 @@ export default function Profile() {
 
       <div className="mx-auto max-w-5xl px-4 md:px-8 py-10">
         {editing && (
-          <div className="rounded-xl border border-border bg-card p-6 mb-8">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="rounded-xl border border-border bg-card p-6 mb-8">
             <h2 className="text-lg font-semibold">Edit your profile</h2>
             <div className="mt-5 grid sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="name">Full name</Label>
-                <Input id="name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="mt-1.5" />
+                <Input id="name" className="mt-1.5" aria-invalid={errors.name ? "true" : undefined} {...register("name")} />
+                <FieldError message={errors.name?.message} />
               </div>
               <div>
                 <Label htmlFor="headline">Headline</Label>
-                <Input id="headline" value={draft.headline} onChange={(e) => setDraft({ ...draft, headline: e.target.value })} placeholder="Aspiring full-stack developer" className="mt-1.5" />
+                <Input id="headline" placeholder="Aspiring full-stack developer" className="mt-1.5" aria-invalid={errors.headline ? "true" : undefined} {...register("headline")} />
+                <FieldError message={errors.headline?.message} />
               </div>
               <div>
                 <Label htmlFor="location">Location</Label>
-                <Input id="location" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="Bangalore" className="mt-1.5" />
+                <Input id="location" placeholder="Bangalore" className="mt-1.5" aria-invalid={errors.location ? "true" : undefined} {...register("location")} />
+                <FieldError message={errors.location?.message} />
               </div>
               <div>
                 <Label htmlFor="skills">Topics of interest (comma separated)</Label>
-                <Input id="skills" value={draft.skills} onChange={(e) => setDraft({ ...draft, skills: e.target.value })} placeholder="React, System Design, Product" className="mt-1.5" />
+                <Input id="skills" placeholder="React, System Design, Product" className="mt-1.5" aria-invalid={errors.skills ? "true" : undefined} {...register("skills")} />
+                <FieldError message={errors.skills?.message} />
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="summary">About</Label>
-                <Textarea id="summary" rows={4} value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} placeholder="Tell instructors a little about your goals..." className="mt-1.5" />
+                <Textarea id="summary" rows={4} placeholder="Tell instructors a little about your goals..." className="mt-1.5" aria-invalid={errors.summary ? "true" : undefined} {...register("summary")} />
+                <FieldError message={errors.summary?.message} />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
-              <Button onClick={handleSave} className="bg-primary text-primary-foreground gap-2"><Save className="h-4 w-4" /> Save changes</Button>
+              <Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button type="submit" disabled={isSubmitting} className="bg-primary text-primary-foreground gap-2">
+                <Save className="h-4 w-4" /> {isSubmitting ? "Saving..." : "Save changes"}
+              </Button>
             </div>
-          </div>
+          </form>
         )}
 
         <Tabs defaultValue={user.role === "recruiter" ? "about" : "applied"} className="w-full">

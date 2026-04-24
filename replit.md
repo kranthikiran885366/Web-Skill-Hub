@@ -28,19 +28,37 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 
 ## Artifacts
 
-### `jobportal` (React + Vite, JS-only)
-A Naukri-style job portal serving job seekers and recruiters. Slug `jobportal`, previewPath `/`, port 24231.
+### `jobportal` — Connect2Code (React + Vite, JS-only)
 
-Application code is **JavaScript** (.jsx/.js). Only the vendored shadcn/ui primitives in `src/components/ui/*` remain TSX.
+Connect2Code is a courses marketplace inspired by Naukri's UX. The directory and file names retain the original `jobportal` / `JobCard` / `jobService` naming for backwards compatibility, but everything in the UI is rebranded around courses, providers, and learners. Slug `jobportal`, previewPath `/`, port 24231.
+
+App code is **JavaScript** (.jsx/.js); only the vendored shadcn/ui primitives in `src/components/ui/*` remain TSX.
 
 Java-style layered structure under `src/`:
-- `data/` — seed data (jobs, companies, categories, locations)
-- `services/` — `storage.js`, `jobService.js`, `authService.js`, `applicationService.js` (all data flows through localStorage with the `jobportal:` prefix and a `jobportal:storage` custom event for live updates)
-- `hooks/` — `useAuth.js`, `useJobsData.js` (`useJobs`, `useSavedJobs`, `useApplications`)
-- `components/` — `layout/` (Navbar, Footer, PageShell), `home/` (Hero, Categories, Companies, FeaturedJobs, Stats, RecruiterCTA), `jobs/` (JobCard, JobFilters, SearchBar), `common/` (CompanyLogo)
-- `pages/` — Home, Jobs, JobDetail, Companies, CompanyDetail, Login, Signup, Profile, PostJob, Dashboard
-- `utils/helpers.js` — `cn`, `formatSalary` (INR/Lakhs), `formatDate`, `slugify`
+- `data/` — seed data (jobs/courses, companies/providers, categories, locations) plus `reviews.js`, `testimonials.js`, `faqs.js`, `curriculum.js`
+- `services/` — all data flows through `localStorage` (prefix `jobportal:`, broadcasts `jobportal:storage` CustomEvent for live updates)
+  - `storage.js`, `jobService.js`, `authService.js`, `applicationService.js`
+  - `cartService.js` (cart + orders), `reviewService.js` (reviews + ratings), `notificationService.js`, `progressService.js` (lesson progress)
+- `hooks/` — `useAuth`, `useJobsData` (`useJobs`, `useSavedJobs`, `useApplications`), `useCart`, `useReviews`, `useNotifications`
+- `components/`
+  - `layout/` — Navbar (cart/notification/profile menus), Footer, PageShell
+  - `home/` — Hero, Categories, Companies, FeaturedJobs, Stats, RecruiterCTA, **Testimonials**, **NewsletterBand**
+  - `jobs/` — JobCard, JobFilters, SearchBar, **Curriculum**, **Reviews**, **CourseFAQ**, **WhatYoullLearn**
+  - `common/` — CompanyLogo, **Logo** (sm/md/lg/xl branded with gradient backdrop), **NewsletterForm**, **PageHeader**, **FieldError**, **PasswordStrength**
+- `pages/` — Home, Jobs, JobDetail, Companies, CompanyDetail, Login, Signup, Profile, PostJob, Dashboard, **About, Contact, Pricing, Faq, Terms, Privacy, Cookies, ForgotPassword, Cart, Checkout, OrderConfirmation, Wishlist, MyLearning, LearnCourse**
+- `utils/helpers.js` — `cn`, `formatPrice` (INR), `formatDuration`, `formatDate`, `slugify`
+- `utils/validation.js` — Zod schemas for **all** forms (login, signup, profile, course, contact, newsletter, forgot-password, review, checkout) with `passwordStrength()` helper
 
-Routing via `wouter` in `App.jsx`. Auth has two roles (`seeker`, `recruiter`); recruiters see Post-a-Job + Dashboard. Apply/save flows redirect to `/login` when unauthenticated.
+Routing via `wouter` in `App.jsx` with `<ScrollToTop>` on every navigation. Auth has two roles (`seeker`/learner, `recruiter`/instructor); recruiters see Create-Course + Dashboard, learners see My Learning + Wishlist.
+
+**Strict form validation** — every form uses `react-hook-form` + `zod` resolver and renders inline `FieldError` messages with `aria-invalid`, plus a live `PasswordStrength` meter on signup.
+
+**Cart & checkout** — paid courses can be added to cart; checkout applies a 15% bundle discount (subtotal > ₹5,000) and 18% GST, then creates an order via `createOrder` and auto-enrols the learner in every purchased course.
+
+**Course detail** — Tabs for Overview / Curriculum / Reviews / FAQ. Curriculum is generated from each course's skills + duration; Reviews show rating histogram + write-review form; FAQ is per-course.
+
+**LearnCourse** (`/learn/:id`) — gated by enrolment; mock video player, sidebar with module/lesson tree, lesson-level completion toggles, percent progress bar, certificate CTA on 100%.
+
+**Logo** (`public/connect2code-logo.png`) is shown via the reusable `<Logo>` component (sizes: sm/md/lg/xl) with a gradient backdrop for visibility — used in Navbar (md), Footer (lg), Login/Signup right panel (xl).
 
 Palette: orange primary (`24.6 95% 53.1%`), teal secondary (`175 60% 40%`), light bg.
