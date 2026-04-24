@@ -46,7 +46,7 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-transparent bg-transparent backdrop-blur-md">
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
         <Logo size="md" />
 
@@ -58,8 +58,8 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-2 py-2 text-sm font-medium transition-colors border-b-2 ${
-                  active ? "text-purple-600 border-purple-600" : "text-gray-700 border-transparent hover:text-gray-900"
+                className={`px-2 py-2 text-sm font-semibold transition-all border-b-2 ${
+                  active ? "text-purple-600 border-purple-600" : "text-gray-800 border-transparent hover:text-purple-600 hover:border-purple-300"
                 }`}
               >
                 {link.label}
@@ -93,9 +93,9 @@ export default function Navbar() {
             <DropdownMenuTrigger asChild>
               <button
                 aria-label="Notifications"
-                className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-gray-200"
+                className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-purple-200 transition-colors"
               >
-                <Bell className="h-5 w-5 text-gray-600" />
+                <Bell className="h-5 w-5 text-gray-700" />
                 {unread > 0 && (
                   <span className="absolute top-1.5 right-1.5 grid h-4 min-w-4 px-1 place-items-center rounded-full bg-purple-600 text-[10px] font-bold text-white">
                     {unread > 9 ? "9+" : unread}
@@ -127,8 +127,8 @@ export default function Navbar() {
           </DropdownMenu>
 
           <Link href="/cart" aria-label="Cart">
-            <button className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-gray-200">
-              <ShoppingCart className="h-5 w-5 text-gray-600" />
+            <button className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-purple-200 transition-colors">
+              <ShoppingCart className="h-5 w-5 text-gray-700" />
               {count > 0 && (
                 <span className="absolute top-1.5 right-1.5 grid h-4 min-w-4 px-1 place-items-center rounded-full bg-purple-600 text-[10px] font-bold text-white">
                   {count}
@@ -146,13 +146,13 @@ export default function Navbar() {
               ) : null}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="ml-1 flex items-center gap-2 rounded-full pl-1 pr-3 py-1 hover-elevate border border-gray-200 hover:border-gray-300 transition-colors">
+                  <button className="ml-1 flex items-center gap-2 rounded-full pl-1 pr-3 py-1 hover-elevate border border-purple-200/50 hover:border-purple-400 bg-gradient-to-r from-purple-50/50 to-pink-50/50 backdrop-blur-sm transition-all">
                     <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-purple-100 text-purple-600 text-xs font-semibold">
+                      <AvatarFallback className="bg-gradient-to-br from-purple-500 to-pink-500 text-white text-xs font-bold">
                         {initials(user.name)}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium text-gray-900">{user.name.split(" ")[0]}</span>
+                    <span className="text-sm font-semibold text-gray-900">{user.name.split(" ")[0]}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
