@@ -47,13 +47,15 @@ export function filterJobs(jobs, filters) {
     if (filters.locations?.length && !filters.locations.includes(j.location)) return false;
     if (filters.workModes?.length && !filters.workModes.includes(j.workMode)) return false;
     if (filters.types?.length && !filters.types.includes(j.type)) return false;
+    if (filters.levels?.length && !filters.levels.includes(j.level)) return false;
     if (filters.categories?.length && !filters.categories.includes(j.category)) return false;
     if (filters.companies?.length && !filters.companies.includes(j.companyId)) return false;
-    if (filters.experience != null) {
-      const exp = filters.experience;
-      if (j.experience.max < exp[0] || j.experience.min > exp[1]) return false;
+    if (filters.duration != null) {
+      const d = filters.duration;
+      if (j.experience.max < d[0] || j.experience.min > d[1]) return false;
     }
-    if (filters.salaryMin != null && j.salary.max < filters.salaryMin * 100000) return false;
+    if (filters.freeOnly && j.salary.max > 0) return false;
+    if (filters.priceMax != null && j.salary.min > filters.priceMax) return false;
     return true;
   });
 }
@@ -62,10 +64,12 @@ export function sortJobs(jobs, sortBy) {
   const sorted = [...jobs];
   if (sortBy === "recent") {
     sorted.sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt));
-  } else if (sortBy === "salary") {
+  } else if (sortBy === "price_low") {
+    sorted.sort((a, b) => a.salary.min - b.salary.min);
+  } else if (sortBy === "price_high") {
     sorted.sort((a, b) => b.salary.max - a.salary.max);
-  } else if (sortBy === "applicants") {
-    sorted.sort((a, b) => a.applicants - b.applicants);
+  } else if (sortBy === "popular") {
+    sorted.sort((a, b) => b.applicants - a.applicants);
   }
   return sorted;
 }

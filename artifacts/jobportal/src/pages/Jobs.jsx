@@ -9,16 +9,18 @@ import { searchJobs, filterJobs, sortJobs } from "@/services/jobService.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { SlidersHorizontal, Briefcase } from "lucide-react";
+import { SlidersHorizontal, BookOpen } from "lucide-react";
 
 const defaultFilters = {
   locations: [],
   workModes: [],
   types: [],
+  levels: [],
   categories: [],
   companies: [],
-  experience: [0, 15],
-  salaryMin: 0,
+  duration: [0, 24],
+  priceMax: 30000,
+  freeOnly: false,
 };
 
 export default function Jobs() {
@@ -65,9 +67,9 @@ export default function Jobs() {
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-8">
-          <h1 className="text-2xl md:text-3xl font-bold">All jobs</h1>
+          <h1 className="text-2xl md:text-3xl font-bold">All courses</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {results.length.toLocaleString("en-IN")} opportunities matching your search
+            {results.length.toLocaleString("en-IN")} courses matching your search
           </p>
           <div className="mt-5">
             <SearchBar initialQuery={query} initialLocation={filters.locations[0] || "all"} variant="page" />
@@ -108,9 +110,10 @@ export default function Jobs() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="recent">Most recent</SelectItem>
-                    <SelectItem value="salary">Highest salary</SelectItem>
-                    <SelectItem value="applicants">Fewest applicants</SelectItem>
+                    <SelectItem value="recent">Recently launched</SelectItem>
+                    <SelectItem value="popular">Most enrolled</SelectItem>
+                    <SelectItem value="price_low">Lowest price</SelectItem>
+                    <SelectItem value="price_high">Highest price</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -119,9 +122,9 @@ export default function Jobs() {
             {results.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-card/50 p-16 text-center">
                 <div className="mx-auto h-12 w-12 rounded-full bg-muted grid place-items-center">
-                  <Briefcase className="h-6 w-6 text-muted-foreground" />
+                  <BookOpen className="h-6 w-6 text-muted-foreground" />
                 </div>
-                <h3 className="mt-4 font-semibold">No jobs match your filters</h3>
+                <h3 className="mt-4 font-semibold">No courses match your filters</h3>
                 <p className="mt-1 text-sm text-muted-foreground">Try clearing some filters or broadening your search.</p>
                 <Button onClick={reset} variant="outline" className="mt-4">Clear filters</Button>
               </div>

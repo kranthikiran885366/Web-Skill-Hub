@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { locations } from "@/data/locations.js";
 import { categories } from "@/data/categories.js";
 import { companies } from "@/data/companies.js";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 
-const workModes = ["Onsite", "Hybrid", "Remote"];
-const types = ["Full-time", "Part-time", "Contract", "Internship"];
+const formats = ["Live", "Self-paced", "Hybrid"];
+const types = ["Course", "Bootcamp", "Workshop", "Certification"];
+const levels = ["Beginner", "Intermediate", "Advanced"];
 
 function Section({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -51,11 +51,13 @@ export default function JobFilters({ filters, setFilters, onReset }) {
     (filters.locations?.length || 0) +
       (filters.workModes?.length || 0) +
       (filters.types?.length || 0) +
+      (filters.levels?.length || 0) +
       (filters.categories?.length || 0) +
       (filters.companies?.length || 0) >
       0 ||
-    (filters.experience && (filters.experience[0] !== 0 || filters.experience[1] !== 15)) ||
-    (filters.salaryMin != null && filters.salaryMin > 0);
+    (filters.duration && (filters.duration[0] !== 0 || filters.duration[1] !== 24)) ||
+    (filters.priceMax != null && filters.priceMax < 30000) ||
+    filters.freeOnly === true;
 
   return (
     <aside className="rounded-xl border border-border bg-card p-5">
@@ -68,40 +70,45 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         )}
       </div>
 
-      <Section title="Experience">
+      <Section title="Duration">
         <div className="px-1 py-2">
           <Slider
-            value={filters.experience || [0, 15]}
+            value={filters.duration || [0, 24]}
             min={0}
-            max={15}
+            max={24}
             step={1}
-            onValueChange={(val) => setFilters({ ...filters, experience: val })}
+            onValueChange={(val) => setFilters({ ...filters, duration: val })}
           />
           <div className="flex justify-between text-xs text-muted-foreground mt-2">
-            <span>{(filters.experience || [0, 15])[0]} yrs</span>
-            <span>{(filters.experience || [0, 15])[1]}+ yrs</span>
+            <span>{(filters.duration || [0, 24])[0]} wks</span>
+            <span>{(filters.duration || [0, 24])[1]}+ wks</span>
           </div>
         </div>
       </Section>
 
-      <Section title="Salary (min)">
-        <div className="px-1 py-2">
+      <Section title="Price">
+        <div className="px-1 py-2 space-y-3">
           <Slider
-            value={[filters.salaryMin || 0]}
+            value={[filters.priceMax != null ? filters.priceMax : 30000]}
             min={0}
-            max={100}
-            step={5}
-            onValueChange={(val) => setFilters({ ...filters, salaryMin: val[0] })}
+            max={30000}
+            step={1000}
+            onValueChange={(val) => setFilters({ ...filters, priceMax: val[0] })}
           />
-          <div className="flex justify-between text-xs text-muted-foreground mt-2">
-            <span>{filters.salaryMin || 0} L</span>
-            <span>100 L+</span>
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Up to ₹{((filters.priceMax != null ? filters.priceMax : 30000)).toLocaleString("en-IN")}</span>
+            <span>₹30,000</span>
           </div>
+          <ToggleRow
+            checked={!!filters.freeOnly}
+            onChange={(v) => setFilters({ ...filters, freeOnly: !!v })}
+            label="Free courses only"
+          />
         </div>
       </Section>
 
-      <Section title="Work mode">
-        {workModes.map((m) => (
+      <Section title="Format">
+        {formats.map((m) => (
           <ToggleRow
             key={m}
             checked={(filters.workModes || []).includes(m)}
@@ -111,7 +118,18 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         ))}
       </Section>
 
-      <Section title="Job type">
+      <Section title="Level">
+        {levels.map((m) => (
+          <ToggleRow
+            key={m}
+            checked={(filters.levels || []).includes(m)}
+            onChange={() => toggle("levels", m)}
+            label={m}
+          />
+        ))}
+      </Section>
+
+      <Section title="Program type">
         {types.map((m) => (
           <ToggleRow
             key={m}
@@ -146,7 +164,7 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         ))}
       </Section>
 
-      <Section title="Company" defaultOpen={false}>
+      <Section title="Provider" defaultOpen={false}>
         <div className="max-h-56 overflow-y-auto pr-1">
           {companies.slice(0, 12).map((c) => (
             <ToggleRow

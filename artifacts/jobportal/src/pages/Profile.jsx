@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import JobCard from "@/components/jobs/JobCard.jsx";
-import { Mail, MapPin, Pencil, Save, X, Briefcase, Bookmark, FileText } from "lucide-react";
+import { Mail, MapPin, Pencil, Save, X, GraduationCap, Bookmark, FileText } from "lucide-react";
 
 export default function Profile() {
   const { user, updateProfile } = useAuth();
@@ -35,7 +35,7 @@ export default function Profile() {
       <PageShell>
         <div className="mx-auto max-w-md px-4 py-24 text-center">
           <h1 className="text-2xl font-bold">Sign in to view your profile</h1>
-          <p className="mt-2 text-muted-foreground">Create a free account to track applications and save jobs.</p>
+          <p className="mt-2 text-muted-foreground">Create a free account to track enrolments and save courses.</p>
           <div className="mt-6 flex justify-center gap-3">
             <Link href="/login"><Button variant="outline">Log in</Button></Link>
             <Link href="/signup"><Button className="bg-primary text-primary-foreground">Sign up</Button></Link>
@@ -76,7 +76,7 @@ export default function Profile() {
               </Avatar>
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold">{user.name}</h1>
-                <p className="mt-1 text-muted-foreground">{user.headline || (user.role === "recruiter" ? "Recruiter" : "Open to opportunities")}</p>
+                <p className="mt-1 text-muted-foreground">{user.headline || (user.role === "recruiter" ? "Instructor" : "Lifelong learner")}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5"><Mail className="h-4 w-4" />{user.email}</span>
                   {user.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{user.location}</span>}
@@ -101,19 +101,19 @@ export default function Profile() {
               </div>
               <div>
                 <Label htmlFor="headline">Headline</Label>
-                <Input id="headline" value={draft.headline} onChange={(e) => setDraft({ ...draft, headline: e.target.value })} placeholder="Senior Product Designer" className="mt-1.5" />
+                <Input id="headline" value={draft.headline} onChange={(e) => setDraft({ ...draft, headline: e.target.value })} placeholder="Aspiring full-stack developer" className="mt-1.5" />
               </div>
               <div>
                 <Label htmlFor="location">Location</Label>
                 <Input id="location" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="Bangalore" className="mt-1.5" />
               </div>
               <div>
-                <Label htmlFor="skills">Skills (comma separated)</Label>
-                <Input id="skills" value={draft.skills} onChange={(e) => setDraft({ ...draft, skills: e.target.value })} placeholder="React, Figma, Product Strategy" className="mt-1.5" />
+                <Label htmlFor="skills">Topics of interest (comma separated)</Label>
+                <Input id="skills" value={draft.skills} onChange={(e) => setDraft({ ...draft, skills: e.target.value })} placeholder="React, System Design, Product" className="mt-1.5" />
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="summary">About</Label>
-                <Textarea id="summary" rows={4} value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} placeholder="Tell recruiters a little about yourself..." className="mt-1.5" />
+                <Textarea id="summary" rows={4} value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} placeholder="Tell instructors a little about your goals..." className="mt-1.5" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -126,22 +126,22 @@ export default function Profile() {
         <Tabs defaultValue={user.role === "recruiter" ? "about" : "applied"} className="w-full">
           <TabsList>
             <TabsTrigger value="about" className="gap-2"><FileText className="h-4 w-4" /> About</TabsTrigger>
-            <TabsTrigger value="applied" className="gap-2"><Briefcase className="h-4 w-4" /> Applied ({appliedJobs.length})</TabsTrigger>
+            <TabsTrigger value="applied" className="gap-2"><GraduationCap className="h-4 w-4" /> Enrolled ({appliedJobs.length})</TabsTrigger>
             <TabsTrigger value="saved" className="gap-2"><Bookmark className="h-4 w-4" /> Saved ({savedJobs.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="about" className="mt-6 space-y-6">
             <div className="rounded-xl border border-border bg-card p-6">
               <h3 className="font-semibold">About</h3>
-              <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{user.summary || "Add a short summary about yourself to help recruiters understand your story."}</p>
+              <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{user.summary || "Add a short summary about yourself so instructors can recommend the right courses for you."}</p>
             </div>
             <div className="rounded-xl border border-border bg-card p-6">
-              <h3 className="font-semibold">Skills</h3>
+              <h3 className="font-semibold">Topics of interest</h3>
               <div className="mt-4 flex flex-wrap gap-2">
                 {(user.skills && user.skills.length > 0) ? user.skills.map((s) => (
                   <Badge key={s} variant="secondary" className="text-sm font-normal py-1.5 px-3">{s}</Badge>
                 )) : (
-                  <p className="text-sm text-muted-foreground">Add your skills so recruiters can find you faster.</p>
+                  <p className="text-sm text-muted-foreground">Add your topics of interest so we can recommend the right courses.</p>
                 )}
               </div>
             </div>
@@ -150,20 +150,20 @@ export default function Profile() {
           <TabsContent value="applied" className="mt-6">
             {appliedJobs.length === 0 ? (
               <EmptyState
-                title="No applications yet"
-                hint="Browse jobs and apply to roles you love. Your applications will show up here."
-                cta={{ href: "/jobs", label: "Browse jobs" }}
+                title="No enrolments yet"
+                hint="Browse courses and enrol in tracks you love. Your enrolments will appear here."
+                cta={{ href: "/courses", label: "Browse courses" }}
               />
             ) : (
               <div className="space-y-4">
                 {appliedJobs.map(({ app, job }) => (
                   <div key={app.id} className="rounded-xl border border-border bg-card p-4 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <Link href={`/jobs/${job.id}`} className="font-medium hover:text-primary">{job.title}</Link>
+                      <Link href={`/courses/${job.id}`} className="font-medium hover:text-primary">{job.title}</Link>
                       <p className="text-sm text-muted-foreground">{job.company} · {job.location}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Applied on {new Date(app.appliedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
+                      <p className="text-xs text-muted-foreground mt-1">Enrolled on {new Date(app.appliedAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
                     </div>
-                    <Badge className="bg-secondary text-secondary-foreground capitalize">{app.status}</Badge>
+                    <Badge className="bg-secondary text-secondary-foreground capitalize">{app.status === "applied" ? "enrolled" : app.status}</Badge>
                   </div>
                 ))}
               </div>
@@ -173,9 +173,9 @@ export default function Profile() {
           <TabsContent value="saved" className="mt-6">
             {savedJobs.length === 0 ? (
               <EmptyState
-                title="No saved jobs yet"
-                hint="Tap the bookmark on any job to save it for later."
-                cta={{ href: "/jobs", label: "Find jobs" }}
+                title="No saved courses yet"
+                hint="Tap the bookmark on any course to save it for later."
+                cta={{ href: "/courses", label: "Find courses" }}
               />
             ) : (
               <div className="grid md:grid-cols-2 gap-4">

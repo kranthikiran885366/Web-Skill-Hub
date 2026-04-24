@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useToast } from "@/hooks/use-toast";
-import { Briefcase, User, Building2, ArrowRight } from "lucide-react";
+import { GraduationCap, Presentation, ArrowRight } from "lucide-react";
 
 export default function Signup() {
   const [, setLocation] = useLocation();
@@ -26,7 +26,7 @@ export default function Signup() {
     try {
       const u = signup({ ...form, role });
       toast({ title: `Welcome, ${u.name.split(" ")[0]}!`, description: "Your account is ready." });
-      setLocation(role === "recruiter" ? "/dashboard" : "/jobs");
+      setLocation(role === "recruiter" ? "/dashboard" : "/courses");
     } catch (err) {
       toast({ title: "Couldn't sign up", description: err.message, variant: "destructive" });
     } finally {
@@ -41,17 +41,17 @@ export default function Signup() {
           <div aria-hidden className="absolute top-10 left-10 h-72 w-72 rounded-full bg-secondary/20 blur-3xl" />
           <div aria-hidden className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
           <div className="relative max-w-md">
-            <div className="grid h-16 w-16 place-items-center rounded-2xl bg-secondary text-secondary-foreground shadow-lg">
-              <Briefcase className="h-8 w-8" strokeWidth={2.5} />
+            <div className="grid h-16 w-16 place-items-center rounded-2xl bg-card shadow-lg">
+              <img src={import.meta.env.BASE_URL + "connect2code-logo.png"} alt="Connect2Code" className="h-10 w-10 object-contain" />
             </div>
-            <h2 className="mt-6 text-3xl font-bold">Join JobPortal in 30 seconds</h2>
-            <p className="mt-3 text-muted-foreground">Create your free account and unlock smart job matches, application tracking, and curated company insights.</p>
+            <h2 className="mt-6 text-3xl font-bold">Join Connect2Code in 30 seconds</h2>
+            <p className="mt-3 text-muted-foreground">Create your free account and unlock smart course matches, enrolment tracking and curated provider insights.</p>
             <ul className="mt-6 space-y-2.5 text-sm">
               {[
-                "Apply to thousands of jobs with one profile",
-                "Save jobs and revisit them anytime",
-                "Get notified when companies update openings",
-                "Recruiters: post your first job free",
+                "Enrol in hundreds of courses with one profile",
+                "Save courses and revisit them anytime",
+                "Get notified when providers launch new cohorts",
+                "Instructors: publish your first course free",
               ].map((p) => (
                 <li key={p} className="flex items-start gap-2">
                   <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
@@ -65,14 +65,14 @@ export default function Signup() {
         <div className="flex items-center justify-center p-6 md:p-10">
           <div className="w-full max-w-md">
             <h1 className="text-3xl font-bold">Create your account</h1>
-            <p className="mt-2 text-muted-foreground text-sm">Free forever for job seekers.</p>
+            <p className="mt-2 text-muted-foreground text-sm">Free forever for learners.</p>
 
             <div className="mt-8 grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/40 p-1.5">
               <button type="button" onClick={() => setRole("seeker")} className={`rounded-lg py-3 text-sm font-medium transition-all flex items-center justify-center gap-2 ${role === "seeker" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                <User className="h-4 w-4" /> Job Seeker
+                <GraduationCap className="h-4 w-4" /> Learner
               </button>
               <button type="button" onClick={() => setRole("recruiter")} className={`rounded-lg py-3 text-sm font-medium transition-all flex items-center justify-center gap-2 ${role === "recruiter" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                <Building2 className="h-4 w-4" /> Recruiter
+                <Presentation className="h-4 w-4" /> Instructor
               </button>
             </div>
 
@@ -83,7 +83,7 @@ export default function Signup() {
               </div>
               <div>
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" required value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@company.com" className="mt-1.5" />
+                <Input id="email" type="email" required value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" className="mt-1.5" />
               </div>
               <div>
                 <Label htmlFor="password">Password</Label>
