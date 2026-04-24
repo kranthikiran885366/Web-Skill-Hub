@@ -4,11 +4,11 @@ import SearchBar from "@/components/jobs/SearchBar.jsx";
 import { ArrowRight, GraduationCap } from "lucide-react";
 
 const companyLogos = [
-  { name: "Cognizant", className: "top-[8%] left-[5%]", textColor: "text-blue-600" },
-  { name: "TCS", className: "top-[5%] right-[8%]", textColor: "text-red-600" },
-  { name: "Infosys", className: "top-[45%] right-[3%]", textColor: "text-blue-400" },
-  { name: "IBM", className: "bottom-[22%] left-[10%]", textColor: "text-blue-700" },
-  { name: "HCL", className: "bottom-[12%] right-[5%]", textColor: "text-blue-600" },
+  { name: "Cognizant", className: "top-[6%] left-[2%]", textColor: "text-blue-600", size: "large" },
+  { name: "TCS", className: "top-[3%] right-[6%]", textColor: "text-red-600", size: "large" },
+  { name: "Infosys", className: "top-[48%] right-[2%]", textColor: "text-blue-400", size: "medium" },
+  { name: "IBM", className: "bottom-[20%] left-[12%]", textColor: "text-blue-700", size: "medium" },
+  { name: "HCL", className: "bottom-[10%] right-[4%]", textColor: "text-blue-600", size: "medium" },
 ];
 
 const decorativeDots = [
@@ -74,74 +74,50 @@ export default function Hero() {
             ))}
 
             {/* company logos with better styling */}
-            {companyLogos.map((logo) => (
-              <div
-                key={logo.name}
-                className={`absolute ${logo.className} flex flex-col items-center gap-1 z-20`}
-              >
-                <div className="bg-white rounded-lg shadow-md border border-gray-100 p-2.5 backdrop-blur-sm">
-                  <div className={`text-sm font-bold ${logo.textColor}`}>
-                    {logo.name === "Cognizant" && "◆"}
-                    {logo.name === "TCS" && "TCS"}
-                    {logo.name === "Infosys" && "∞"}
-                    {logo.name === "IBM" && "IBM"}
-                    {logo.name === "HCL" && "HCL"}
+            {companyLogos.map((logo) => {
+              const isLarge = logo.size === "large";
+              return (
+                <div
+                  key={logo.name}
+                  className={`absolute ${logo.className} flex flex-col items-center gap-1.5 z-20`}
+                >
+                  <div className={`bg-white rounded-lg shadow-md border border-gray-100 backdrop-blur-sm transition-all hover:shadow-lg ${
+                    isLarge ? "p-3.5" : "p-2.5"
+                  }`}>
+                    <div className={`font-bold text-center ${logo.textColor} ${
+                      isLarge ? "text-base" : "text-sm"
+                    }`}>
+                      {logo.name === "Cognizant" && (
+                        <div className="flex items-center justify-center">
+                          <svg className="w-6 h-6" viewBox="0 0 100 100" fill="currentColor">
+                            <circle cx="30" cy="30" r="15" />
+                            <circle cx="70" cy="30" r="15" />
+                            <circle cx="50" cy="65" r="15" />
+                          </svg>
+                        </div>
+                      )}
+                      {logo.name === "TCS" && "TCS"}
+                      {logo.name === "Infosys" && "∞"}
+                      {logo.name === "IBM" && "IBM"}
+                      {logo.name === "HCL" && "HCL"}
+                    </div>
                   </div>
+                  <p className={`font-medium text-gray-700 whitespace-nowrap ${
+                    isLarge ? "text-sm" : "text-xs"
+                  }`}>{logo.name}</p>
                 </div>
-                <p className="text-xs font-medium text-gray-700">{logo.name}</p>
-              </div>
-            ))}
+              );
+            })}
 
             {/* center 3D ribbon graphic */}
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="relative w-72 h-72">
-                <svg
-                  className="w-full h-full drop-shadow-2xl"
-                  viewBox="0 0 300 300"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  preserveAspectRatio="xMidYMid meet"
-                >
-                  {/* First ribbon loop - light gradient */}
-                  <defs>
-                    <linearGradient id="ribbonGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" style={{ stopColor: '#d8b4fe', stopOpacity: 0.9 }} />
-                      <stop offset="50%" style={{ stopColor: '#a78bfa', stopOpacity: 0.95 }} />
-                      <stop offset="100%" style={{ stopColor: '#9333ea', stopOpacity: 0.9 }} />
-                    </linearGradient>
-                    <linearGradient id="ribbonGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" style={{ stopColor: '#9333ea', stopOpacity: 0.85 }} />
-                      <stop offset="50%" style={{ stopColor: '#a855f7', stopOpacity: 0.9 }} />
-                      <stop offset="100%" style={{ stopColor: '#d8b4fe', stopOpacity: 0.8 }} />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Main ribbon shapes */}
-                  <path
-                    d="M 80 150 Q 100 100 150 120 Q 180 140 190 180 Q 170 200 130 190 Q 100 180 80 150 Z"
-                    fill="url(#ribbonGrad1)"
-                    stroke="#a855f7"
-                    strokeWidth="1.5"
-                    opacity="0.95"
-                  />
-                  <path
-                    d="M 150 120 Q 200 100 220 150 Q 210 180 170 190 Q 180 140 150 120 Z"
-                    fill="url(#ribbonGrad2)"
-                    stroke="#9333ea"
-                    strokeWidth="1.5"
-                    opacity="0.9"
-                  />
-
-                  {/* Additional shading paths for 3D effect */}
-                  <path
-                    d="M 100 160 Q 130 140 160 150"
-                    stroke="#c084fc"
-                    strokeWidth="2"
-                    fill="none"
-                    opacity="0.7"
-                    strokeLinecap="round"
-                  />
-                </svg>
+              <div className="relative w-80 h-80 flex items-center justify-center">
+                <img
+                  src="https://cdn.builder.io/api/v1/image/assets%2F42ec4a81ea5249e581ce511950503427%2F0560ae5748bf429bba2d2d38e4f240f1?format=webp&width=600&height=600"
+                  alt="Connect2Code 3D Ribbon"
+                  className="w-full h-full object-contain drop-shadow-2xl"
+                  loading="lazy"
+                />
               </div>
             </div>
           </div>
