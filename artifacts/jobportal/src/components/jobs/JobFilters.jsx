@@ -1,0 +1,163 @@
+import { useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { locations } from "@/data/locations.js";
+import { categories } from "@/data/categories.js";
+import { companies } from "@/data/companies.js";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
+
+const workModes = ["Onsite", "Hybrid", "Remote"];
+const types = ["Full-time", "Part-time", "Contract", "Internship"];
+
+function Section({ title, children, defaultOpen = true }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-b border-border pb-4 mb-4 last:border-0 last:pb-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center justify-between w-full text-left font-semibold text-sm text-foreground"
+      >
+        {title}
+        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+      </button>
+      {open && <div className="mt-3 space-y-2">{children}</div>}
+    </div>
+  );
+}
+
+function ToggleRow({ checked, onChange, label, count }) {
+  return (
+    <label className="flex items-center justify-between gap-2 cursor-pointer hover-elevate rounded-md px-2 py-1.5">
+      <span className="flex items-center gap-2.5">
+        <Checkbox checked={checked} onCheckedChange={onChange} />
+        <span className="text-sm">{label}</span>
+      </span>
+      {count != null && <span className="text-xs text-muted-foreground">{count}</span>}
+    </label>
+  );
+}
+
+export default function JobFilters({ filters, setFilters, onReset }) {
+  function toggle(key, value) {
+    const arr = filters[key] || [];
+    const next = arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
+    setFilters({ ...filters, [key]: next });
+  }
+
+  const hasAny =
+    (filters.locations?.length || 0) +
+      (filters.workModes?.length || 0) +
+      (filters.types?.length || 0) +
+      (filters.categories?.length || 0) +
+      (filters.companies?.length || 0) >
+      0 ||
+    (filters.experience && (filters.experience[0] !== 0 || filters.experience[1] !== 15)) ||
+    (filters.salaryMin != null && filters.salaryMin > 0);
+
+  return (
+    <aside className="rounded-xl border border-border bg-card p-5">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-semibold">Filters</h3>
+        {hasAny && (
+          <Button variant="ghost" size="sm" onClick={onReset} className="h-7 text-xs">
+            <X className="h-3 w-3 mr-1" /> Clear all
+          </Button>
+        )}
+      </div>
+
+      <Section title="Experience">
+        <div className="px-1 py-2">
+          <Slider
+            value={filters.experience || [0, 15]}
+            min={0}
+            max={15}
+            step={1}
+            onValueChange={(val) => setFilters({ ...filters, experience: val })}
+          />
+          <div className="flex justify-between text-xs text-muted-foreground mt-2">
+            <span>{(filters.experience || [0, 15])[0]} yrs</span>
+            <span>{(filters.experience || [0, 15])[1]}+ yrs</span>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Salary (min)">
+        <div className="px-1 py-2">
+          <Slider
+            value={[filters.salaryMin || 0]}
+            min={0}
+            max={100}
+            step={5}
+            onValueChange={(val) => setFilters({ ...filters, salaryMin: val[0] })}
+          />
+          <div className="flex justify-between text-xs text-muted-foreground mt-2">
+            <span>{filters.salaryMin || 0} L</span>
+            <span>100 L+</span>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Work mode">
+        {workModes.map((m) => (
+          <ToggleRow
+            key={m}
+            checked={(filters.workModes || []).includes(m)}
+            onChange={() => toggle("workModes", m)}
+            label={m}
+          />
+        ))}
+      </Section>
+
+      <Section title="Job type">
+        {types.map((m) => (
+          <ToggleRow
+            key={m}
+            checked={(filters.types || []).includes(m)}
+            onChange={() => toggle("types", m)}
+            label={m}
+          />
+        ))}
+      </Section>
+
+      <Section title="Location" defaultOpen={false}>
+        <div className="max-h-56 overflow-y-auto pr-1">
+          {locations.map((l) => (
+            <ToggleRow
+              key={l}
+              checked={(filters.locations || []).includes(l)}
+              onChange={() => toggle("locations", l)}
+              label={l}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Category" defaultOpen={false}>
+        {categories.map((c) => (
+          <ToggleRow
+            key={c.id}
+            checked={(filters.categories || []).includes(c.id)}
+            onChange={() => toggle("categories", c.id)}
+            label={c.name}
+          />
+        ))}
+      </Section>
+
+      <Section title="Company" defaultOpen={false}>
+        <div className="max-h-56 overflow-y-auto pr-1">
+          {companies.slice(0, 12).map((c) => (
+            <ToggleRow
+              key={c.id}
+              checked={(filters.companies || []).includes(c.id)}
+              onChange={() => toggle("companies", c.id)}
+              label={c.name}
+            />
+          ))}
+        </div>
+      </Section>
+    </aside>
+  );
+}
