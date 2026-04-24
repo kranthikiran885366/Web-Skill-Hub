@@ -24,24 +24,24 @@ export default function SearchBar({ initialQuery = "", initialLocation = "all", 
   return (
     <form
       onSubmit={handleSubmit}
-      className={`flex flex-col md:flex-row items-stretch gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg ${isHero ? "shadow-primary/10" : ""}`}
+      className={`flex flex-col md:flex-row items-stretch gap-2 rounded-2xl border border-gray-200 bg-white p-2 shadow-lg backdrop-blur-sm ${isHero ? "shadow-purple-200" : ""}`}
     >
       <div className="flex flex-1 items-center gap-2 px-3">
-        <Search className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+        <Search className="h-5 w-5 text-gray-400 flex-shrink-0" />
         <input
           type="text"
-          placeholder="Course name, topic, or provider"
+          placeholder="Search courses, topics or providers"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 bg-transparent py-3 text-sm md:text-base outline-none placeholder:text-muted-foreground"
+          className="flex-1 bg-transparent py-3 text-sm md:text-base outline-none placeholder:text-gray-400 text-gray-900"
         />
       </div>
-      <div className="hidden md:block w-px bg-border" />
+      <div className="hidden md:block w-px bg-gray-200" />
       <div className="flex items-center gap-2 px-3 md:w-56">
-        <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+        <MapPin className="h-5 w-5 text-gray-400 flex-shrink-0" />
         <Select value={loc} onValueChange={setLoc}>
-          <SelectTrigger className="border-0 shadow-none focus:ring-0 px-0 h-auto py-3 text-sm md:text-base">
-            <SelectValue placeholder="Format" />
+          <SelectTrigger className="border-0 shadow-none focus:ring-0 px-0 h-auto py-3 text-sm md:text-base text-gray-700">
+            <SelectValue placeholder="All formats" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All formats</SelectItem>
@@ -51,7 +51,7 @@ export default function SearchBar({ initialQuery = "", initialLocation = "all", 
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" size="lg" className="bg-primary text-primary-foreground hover:opacity-90 px-8">
+      <Button type="submit" size="lg" className="bg-purple-600 text-white hover:bg-purple-700 px-8">
         Find Courses
       </Button>
     </form>
