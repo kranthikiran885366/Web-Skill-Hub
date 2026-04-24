@@ -61,4 +61,4 @@ Routing via `wouter` in `App.jsx` with `<ScrollToTop>` on every navigation. Auth
 
 **Logo** (`public/connect2code-logo.png`) is shown via the reusable `<Logo>` component (sizes: sm/md/lg/xl) with a gradient backdrop for visibility — used in Navbar (md), Footer (lg), Login/Signup right panel (xl).
 
-Palette: orange primary (`24.6 95% 53.1%`), teal secondary (`175 60% 40%`), light bg.
+Palette: vibrant purple primary (`262 83% 58%` — `#7c3aed`), soft lavender secondary (`264 60% 96%`), white background. Single source of truth lives in `src/index.css` CSS custom properties; every page consumes Tailwind tokens (`bg-primary`, `text-primary`, `bg-secondary`, `border-border`, `bg-muted`) so palette changes propagate globally.

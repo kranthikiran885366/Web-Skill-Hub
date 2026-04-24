@@ -12,7 +12,7 @@ export default function RecruiterCTA() {
   return (
     <section className="py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-orange-600 p-8 md:p-14 text-primary-foreground">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-violet-700 p-8 md:p-14 text-primary-foreground">
           <div aria-hidden className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
           <div aria-hidden className="absolute bottom-0 left-0 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
 

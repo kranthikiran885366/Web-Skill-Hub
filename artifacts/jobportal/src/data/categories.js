@@ -1,5 +1,5 @@
 export const categories = [
-  { id: "web-development", name: "Web Development", icon: "Code2", count: 248, color: "bg-orange-100 text-orange-700" },
+  { id: "web-development", name: "Web Development", icon: "Code2", count: 248, color: "bg-violet-100 text-violet-700" },
   { id: "design", name: "Design & UX", icon: "Palette", count: 96, color: "bg-pink-100 text-pink-700" },
   { id: "data-science", name: "Data Science", icon: "BarChart3", count: 154, color: "bg-blue-100 text-blue-700" },
   { id: "mobile", name: "Mobile Development", icon: "Smartphone", count: 78, color: "bg-purple-100 text-purple-700" },
