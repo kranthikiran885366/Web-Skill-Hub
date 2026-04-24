@@ -2,9 +2,9 @@ import { Link } from "wouter";
 
 const sizes = {
   sm: { box: "h-9 w-9", img: "h-7 w-7", text: "text-base" },
-  md: { box: "h-13 w-13", img: "h-10 w-10", text: "text-2xl" },
-  lg: { box: "h-16 w-16", img: "h-12 w-12", text: "text-3xl" },
-  xl: { box: "h-24 w-24", img: "h-20 w-20", text: "text-4xl" },
+  md: { box: "h-14 w-14", img: "h-11 w-11", text: "text-2xl" },
+  lg: { box: "h-20 w-20", img: "h-16 w-16", text: "text-3xl" },
+  xl: { box: "h-28 w-28", img: "h-24 w-24", text: "text-5xl" },
 };
 
 export default function Logo({ size = "md", showText = true, asLink = true, className = "" }) {
