@@ -12,12 +12,12 @@ export default function Logo({ size = "md", showText = true, asLink = true, clas
   const inner = (
     <div className={`flex items-center gap-2.5 group ${className}`}>
       <span
-        className={`${s.box} grid place-items-center rounded-2xl bg-gradient-to-br from-purple-500/20 via-purple-400/10 to-pink-400/15 border border-purple-300/40 shadow-lg shadow-purple-200/50 transition-all group-hover:scale-110 group-hover:shadow-xl group-hover:shadow-purple-300/60`}
+        className={`${s.box} grid place-items-center transition-all group-hover:scale-110`}
       >
         <img
-          src={import.meta.env.BASE_URL + "connect2code-logo.png"}
+          src="https://cdn.builder.io/api/v1/image/assets%2F42ec4a81ea5249e581ce511950503427%2F04c7de0932fe421995680170da339f79?format=webp&width=200&height=200"
           alt="Connect2Code"
-          className={`${s.img} object-contain drop-shadow-sm`}
+          className={`${s.img} object-contain`}
         />
       </span>
       {showText && (
