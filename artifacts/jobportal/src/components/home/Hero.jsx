@@ -113,9 +113,9 @@ export default function Hero() {
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative w-80 h-80 flex items-center justify-center">
                 <img
-                  src="https://cdn.builder.io/api/v1/image/assets%2F42ec4a81ea5249e581ce511950503427%2F0560ae5748bf429bba2d2d38e4f240f1?format=webp&width=600&height=600"
+                  src="https://cdn.builder.io/api/v1/image/assets%2F42ec4a81ea5249e581ce511950503427%2F1fbc54e37fd74805a583b0a5a31a885e?format=webp&width=600&height=600"
                   alt="Connect2Code 3D Ribbon"
-                  className="w-full h-full object-contain drop-shadow-2xl"
+                  className="w-full h-full object-contain mix-blend-multiply drop-shadow-2xl"
                   loading="lazy"
                 />
               </div>

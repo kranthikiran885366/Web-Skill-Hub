@@ -15,9 +15,9 @@ export default function Logo({ size = "md", showText = true, asLink = true, clas
         className={`${s.box} grid place-items-center transition-all group-hover:scale-110`}
       >
         <img
-          src="https://cdn.builder.io/api/v1/image/assets%2F42ec4a81ea5249e581ce511950503427%2F04c7de0932fe421995680170da339f79?format=webp&width=200&height=200"
+          src="https://cdn.builder.io/api/v1/image/assets%2F42ec4a81ea5249e581ce511950503427%2F1fbc54e37fd74805a583b0a5a31a885e?format=webp&width=200&height=200"
           alt="Connect2Code"
-          className={`${s.img} object-contain`}
+          className={`${s.img} object-contain mix-blend-multiply`}
         />
       </span>
       {showText && (
