@@ -1,7 +1,6 @@
 import PageShell from "@/components/layout/PageShell.jsx";
 import Hero from "@/components/home/Hero.jsx";
 import Stats from "@/components/home/Stats.jsx";
-import WhyChoose from "@/components/home/WhyChoose.jsx";
 import Categories from "@/components/home/Categories.jsx";
 import Companies from "@/components/home/Companies.jsx";
 import FeaturedJobs from "@/components/home/FeaturedJobs.jsx";
@@ -14,7 +13,6 @@ export default function Home() {
     <PageShell>
       <Hero />
       <Stats />
-      <WhyChoose />
       <Categories />
       <FeaturedJobs />
       <Testimonials />
