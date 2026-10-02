@@ -25,6 +25,7 @@ import Cookies from "@/pages/Cookies.jsx";
 import ForgotPassword from "@/pages/ForgotPassword.jsx";
 import Wishlist from "@/pages/Wishlist.jsx";
 import NotFound from "@/pages/not-found.jsx";
+import Admin from "@/pages/Admin.jsx";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ function Router() {
         <Route path="/profile" component={Profile} />
         <Route path="/post-opportunity" component={PostJob} />
         <Route path="/dashboard" component={Dashboard} />
+        <Route path="/admin" component={Admin} />
         <Route path="/about" component={About} />
         <Route path="/contact" component={Contact} />
         <Route path="/employers" component={Employers} />
