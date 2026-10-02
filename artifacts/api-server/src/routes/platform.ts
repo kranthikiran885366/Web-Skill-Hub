@@ -42,8 +42,28 @@ router.post("/auth/logout", (_req, res) => res.json({ ok: true }));
 router.get("/jobs", async (req, res) => { const db = await getDb(); const query = req.query.q ? { $text: { $search: String(req.query.q) }, status: "published" } : { status: "published" }; const jobs = await db.collection("jobs").find(query).sort({ createdAt: -1 }).limit(100).toArray(); res.json({ jobs: jobs.map((job) => publicDocument(job)) }); });
 router.get("/companies", async (_req, res) => { const companies = await (await getDb()).collection("companies").find({ status: { $ne: "archived" } }).sort({ name: 1 }).toArray(); res.json({ companies: companies.map((company) => publicDocument(company)) }); });
 router.get("/admin/overview", auth, admin, async (_req, res) => { const db = await getDb(); const [users, jobs, companies, applications] = await Promise.all([db.collection("users").countDocuments(), db.collection("jobs").countDocuments(), db.collection("companies").countDocuments(), db.collection("applications").countDocuments()]); res.json({ users, jobs, companies, applications }); });
-router.post("/admin/companies", auth, admin, async (req, res) => { const db = await getDb(); const company = { ...req.body, slug: String(req.body.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""), status: "active", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("companies").insertOne(company); res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) }); });
-router.post("/admin/jobs", auth, admin, async (req, res) => { const db = await getDb(); const job = { ...req.body, companyId: req.body.companyId, status: "published", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("jobs").insertOne(job); res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) }); });
+router.post("/admin/companies", auth, admin, async (req, res) => {
+  const name = String(req.body?.name || "").trim();
+  if (!name) return res.status(400).json({ message: "Company name is required" });
+  const db = await getDb();
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  if (await db.collection("companies").findOne({ slug, status: { $ne: "archived" } })) return res.status(409).json({ message: "A company with this name already exists" });
+  const company = { name, logo: String(req.body.logo || "").trim(), description: String(req.body.description || "").trim(), website: String(req.body.website || "").trim(), slug, status: "active", createdBy: req.user!.id, createdAt: new Date(), updatedAt: new Date() };
+  const result = await db.collection("companies").insertOne(company);
+  await db.collection("auditLogs").insertOne({ actorId: req.user!.id, action: "company.created", entityId: String(result.insertedId), createdAt: new Date() });
+  res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) });
+});
+router.post("/admin/jobs", auth, admin, async (req, res) => {
+  const db = await getDb();
+  const title = String(req.body?.title || "").trim(); const description = String(req.body?.description || "").trim(); const companyId = id(req.body?.companyId);
+  if (!title || !description || !companyId) return res.status(400).json({ message: "Title, description and a valid company are required" });
+  const company = await db.collection("companies").findOne({ _id: companyId, status: { $ne: "archived" } });
+  if (!company) return res.status(400).json({ message: "Select an active company" });
+  const job = { title, description, companyId: String(companyId), location: String(req.body.location || "").trim(), type: String(req.body.type || "Full-time"), salary: String(req.body.salary || "").trim(), status: "published", createdBy: req.user!.id, createdAt: new Date(), updatedAt: new Date() };
+  const result = await db.collection("jobs").insertOne(job);
+  await db.collection("auditLogs").insertOne({ actorId: req.user!.id, action: "job.created", entityId: String(result.insertedId), createdAt: new Date() });
+  res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) });
+});
 router.patch("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); const result = await (await getDb()).collection("jobs").findOneAndUpdate({ _id: jobId }, { $set: { ...req.body, updatedAt: new Date() } }, { returnDocument: "after" }); res.json({ job: publicDocument(result) }); });
 router.delete("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); await (await getDb()).collection("jobs").updateOne({ _id: jobId }, { $set: { status: "archived", updatedAt: new Date() } }); res.status(204).send(); });
 
