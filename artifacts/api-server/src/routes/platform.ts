@@ -171,11 +171,12 @@ router.get("/auth/google", (req, res) => {
     access_type: "offline",
     state,
   });
-  // Store state in a short-lived HttpOnly cookie for CSRF verification
+  // Store state in a short-lived HttpOnly cookie for CSRF verification.
+  // Google redirects back from a different site, so the cookie must be sent during that cross-site navigation.
   res.cookie("oauth_state", state, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: true,
+    sameSite: "none",
     maxAge: 10 * 60 * 1000, // 10 minutes
     path: "/api/auth/google",
   });
@@ -191,7 +192,11 @@ router.get("/auth/google/callback", async (req, res) => {
   if (!state || !storedState || state !== storedState) {
     return res.status(400).send("Invalid OAuth state. Please try signing in again.");
   }
-  res.clearCookie("oauth_state", { path: "/api/auth/google" });
+  res.clearCookie("oauth_state", {
+    path: "/api/auth/google",
+    secure: true,
+    sameSite: "none",
+  });
 
   if (!code || !process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
     return res.status(400).send("Google sign-in is not configured");
