@@ -173,9 +173,11 @@ router.get("/auth/google", (req, res) => {
   });
   // Store state in a short-lived HttpOnly cookie for CSRF verification.
   // Google redirects back from a different site, so the cookie must be sent during that cross-site navigation.
+  // On localhost, keep the cookie compatible with HTTP while still using SameSite=None for cross-site redirects.
+  const isLocalhost = req.hostname === "localhost" || req.hostname === "127.0.0.1";
   res.cookie("oauth_state", state, {
     httpOnly: true,
-    secure: true,
+    secure: !isLocalhost,
     sameSite: "none",
     maxAge: 10 * 60 * 1000, // 10 minutes
     path: "/api/auth/google",
@@ -192,9 +194,10 @@ router.get("/auth/google/callback", async (req, res) => {
   if (!state || !storedState || state !== storedState) {
     return res.status(400).send("Invalid OAuth state. Please try signing in again.");
   }
+  const isLocalhost = req.hostname === "localhost" || req.hostname === "127.0.0.1";
   res.clearCookie("oauth_state", {
     path: "/api/auth/google",
-    secure: true,
+    secure: !isLocalhost,
     sameSite: "none",
   });
 
