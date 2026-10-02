@@ -9,13 +9,12 @@ The frontend can be deployed to Cloudflare Pages as a static site. The current A
 - Build command: `corepack pnpm --filter @workspace/jobportal build`
 - Build output directory: `artifacts/jobportal/dist/public`
 
-Set these Pages build environment variables for both Production and Preview:
+Set this Pages build environment variable for both Production and Preview:
 
-- `PORT=3000` (required by the Vite config during build)
-- `BASE_PATH=/`
 - `VITE_API_URL=https://<your-api-host>/api`
 
 `VITE_API_URL` is embedded in the frontend at build time. It must point to the deployed API, not `localhost` or `/api` on the Pages domain.
+The Vite config defaults `PORT` to `5173` and `BASE_PATH` to `/`, so Cloudflare Pages does not need either variable for its static build.
 
 ## API host configuration
 
