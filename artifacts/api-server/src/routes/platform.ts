@@ -15,7 +15,7 @@ function auth(req: AuthRequest, res: Response, next: () => void): void {
   catch { res.status(401).json({ message: "Session expired" }); }
 }
 function admin(req: AuthRequest, res: Response, next: () => void): void { if (req.user?.role !== "admin") { res.status(403).json({ message: "Admin access required" }); return; } next(); }
-function id(value: string) { return ObjectId.isValid(value) ? new ObjectId(value) : null; }
+function id(value: unknown) { const normalized = String(value); return ObjectId.isValid(normalized) ? new ObjectId(normalized) : null; }
 
 router.post("/auth/signup", async (req, res) => {
   const { name, email, password } = req.body || {};
@@ -46,5 +46,25 @@ router.post("/admin/companies", auth, admin, async (req, res) => { const db = aw
 router.post("/admin/jobs", auth, admin, async (req, res) => { const db = await getDb(); const job = { ...req.body, companyId: req.body.companyId, status: "published", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("jobs").insertOne(job); res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) }); });
 router.patch("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); const result = await (await getDb()).collection("jobs").findOneAndUpdate({ _id: jobId }, { $set: { ...req.body, updatedAt: new Date() } }, { returnDocument: "after" }); res.json({ job: publicDocument(result) }); });
 router.delete("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); await (await getDb()).collection("jobs").updateOne({ _id: jobId }, { $set: { status: "archived", updatedAt: new Date() } }); res.status(204).send(); });
+
+router.get("/admin/data", auth, admin, async (_req, res) => {
+  const db = await getDb();
+  const [users, companies, jobs, applications] = await Promise.all([
+    db.collection("users").find({}, { projection: { passwordHash: 0 } }).sort({ createdAt: -1 }).limit(200).toArray(),
+    db.collection("companies").find({ status: { $ne: "archived" } }).sort({ createdAt: -1 }).limit(200).toArray(),
+    db.collection("jobs").find({}).sort({ createdAt: -1 }).limit(200).toArray(),
+    db.collection("applications").find({}).sort({ createdAt: -1 }).limit(200).toArray(),
+  ]);
+  res.json({ users: users.map((item) => publicDocument({ ...item, id: String(item._id) })), companies: companies.map(publicDocument), jobs: jobs.map(publicDocument), applications: applications.map(publicDocument) });
+});
+router.patch("/admin/companies/:companyId", auth, admin, async (req, res) => {
+  const companyId = id(req.params.companyId); if (!companyId) return res.status(400).json({ message: "Invalid company id" });
+  const allowed = (({ name, logo, description, website, status }) => ({ name, logo, description, website, status }))(req.body || {});
+  const result = await (await getDb()).collection("companies").findOneAndUpdate({ _id: companyId }, { $set: { ...allowed, updatedAt: new Date() } }, { returnDocument: "after" });
+  if (!result) return res.status(404).json({ message: "Company not found" }); res.json({ company: publicDocument(result) });
+});
+router.delete("/admin/companies/:companyId", auth, admin, async (req, res) => { const companyId = id(req.params.companyId); if (!companyId) return res.status(400).json({ message: "Invalid company id" }); await (await getDb()).collection("companies").updateOne({ _id: companyId }, { $set: { status: "archived", updatedAt: new Date() } }); res.status(204).send(); });
+router.patch("/admin/users/:userId", auth, admin, async (req, res) => { const userId = id(req.params.userId); if (!userId) return res.status(400).json({ message: "Invalid user id" }); const role = ["admin", "seeker", "employer"].includes(req.body?.role) ? req.body.role : undefined; const status = ["active", "suspended"].includes(req.body?.status) ? req.body.status : undefined; const result = await (await getDb()).collection("users").findOneAndUpdate({ _id: userId }, { $set: { ...(role ? { role } : {}), ...(status ? { status } : {}), updatedAt: new Date() } }, { returnDocument: "after", projection: { passwordHash: 0 } }); if (!result) return res.status(404).json({ message: "User not found" }); res.json({ user: publicDocument(result) }); });
+router.patch("/admin/applications/:applicationId", auth, admin, async (req, res) => { const applicationId = id(req.params.applicationId); if (!applicationId) return res.status(400).json({ message: "Invalid application id" }); const status = ["pending", "reviewing", "shortlisted", "rejected", "hired"].includes(req.body?.status) ? req.body.status : null; if (!status) return res.status(400).json({ message: "Invalid application status" }); const result = await (await getDb()).collection("applications").findOneAndUpdate({ _id: applicationId }, { $set: { status, updatedAt: new Date() } }, { returnDocument: "after" }); if (!result) return res.status(404).json({ message: "Application not found" }); res.json({ application: publicDocument(result) }); });
 
 export default router;
