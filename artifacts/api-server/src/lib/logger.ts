@@ -8,6 +8,11 @@ export const logger = pino({
     "req.headers.authorization",
     "req.headers.cookie",
     "res.headers['set-cookie']",
+    // Prevent passwords from appearing in logs if body logging is ever enabled
+    "req.body.password",
+    "req.body.confirmPassword",
+    "req.body.passwordHash",
+    "req.body.token",
   ],
   ...(isProduction
     ? {}

@@ -1,7 +1,7 @@
 import { Link, useRoute } from "wouter";
 import PageShell from "@/components/layout/PageShell.jsx";
-import { companies } from "@/data/companies.js";
 import { useJobs } from "@/hooks/useJobsData.js";
+import { useCompanies } from "@/hooks/useCompanies.js";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
 import JobCard from "@/components/jobs/JobCard.jsx";
 import { Star, MapPin, Building2, Users, BookOpen, ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 
 export default function CompanyDetail() {
   const [, params] = useRoute("/companies/:id");
-  const company = companies.find((c) => c.id === params?.id);
+  const companies = useCompanies();
+  const company = companies.find((c) => c.id === params?.id || c.slug === params?.id);
+  const culture = Array.isArray(company?.culture) ? company.culture : [];
   const allJobs = useJobs();
 
   if (!company) {
@@ -52,7 +54,7 @@ export default function CompanyDetail() {
         <div className="space-y-8">
           <section>
             <h2 className="text-xl font-bold">About {company.name}</h2>
-            <p className="mt-3 text-muted-foreground leading-relaxed">{company.about}</p>
+            <p className="mt-3 text-muted-foreground leading-relaxed">{company.description || company.about || "Company information has not been added yet."}</p>
           </section>
 
           <section>
@@ -73,7 +75,7 @@ export default function CompanyDetail() {
           <div className="rounded-xl border border-border bg-card p-5 sticky top-20">
             <h3 className="font-semibold">Company information</h3>
             <ul className="mt-4 space-y-2.5">
-              {company.culture.map((c) => (
+              {culture.map((c) => (
                 <li key={c} className="flex items-start gap-2 text-sm text-muted-foreground">
                   <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                   <span>{c}</span>

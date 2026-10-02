@@ -1,14 +1,19 @@
 import { useJobs } from "@/hooks/useJobsData.js";
-import { companies } from "@/data/companies.js";
+import { useCompanies } from "@/hooks/useCompanies.js";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function Stats() {
   const jobs = useJobs();
+  const companies = useCompanies();
+  const { home } = useSiteContent();
+
   const stats = [
-    { value: jobs.length.toLocaleString("en-IN"), label: "Illustrative opportunities" },
-    { value: companies.length.toLocaleString("en-IN"), label: "Companies listed" },
-    { value: jobs.filter((job) => /internship/i.test(job.type)).length.toLocaleString("en-IN"), label: "Sample internships" },
-    { value: "0", label: "Verified live listings" },
+    { value: jobs.length.toLocaleString("en-IN"), label: home.stats[0] },
+    { value: companies.length.toLocaleString("en-IN"), label: home.stats[1] },
+    { value: jobs.filter((j) => /internship/i.test(j.type)).length.toLocaleString("en-IN"), label: home.stats[2] },
+    { value: jobs.filter((j) => j.applicationUrl).length.toLocaleString("en-IN"), label: home.stats[3] },
   ];
+
   return (
     <section className="py-12 bg-card border-y border-border">
       <div className="mx-auto max-w-7xl px-4 md:px-8 grid grid-cols-2 md:grid-cols-4 gap-8">

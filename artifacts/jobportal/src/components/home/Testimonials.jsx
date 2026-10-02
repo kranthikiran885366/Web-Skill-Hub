@@ -1,17 +1,20 @@
-import { testimonials } from "@/data/testimonials.js";
 import { Quote } from "lucide-react";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function Testimonials() {
+  const { testimonials, home } = useSiteContent();
+  const content = home.steps;
+
   return (
     <section className="bg-muted/30 border-y border-border py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="text-center max-w-2xl mx-auto">
-          <p className="text-sm font-semibold text-primary uppercase tracking-wider">How it works</p>
+          <p className="text-sm font-semibold text-primary uppercase tracking-wider">{content.eyebrow}</p>
           <h2 className="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight">
-            Discover here. Apply with the employer.
+            {content.title}
           </h2>
           <p className="mt-4 text-muted-foreground">
-            LaunchGrid is a discovery service. These are product steps, not user testimonials.
+            {content.description}
           </p>
         </div>
 

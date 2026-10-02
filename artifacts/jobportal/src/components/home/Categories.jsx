@@ -1,15 +1,18 @@
 import { Link } from "wouter";
-import { categories } from "@/data/categories.js";
 import * as Icons from "lucide-react";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function Categories() {
+  const { categories, home } = useSiteContent();
+  const content = home.categories;
+
   return (
     <section className="py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="text-center max-w-2xl mx-auto">
-          <p className="text-sm font-semibold text-primary uppercase tracking-wide">Browse by category</p>
-          <h2 className="mt-3 text-3xl md:text-4xl font-bold">Explore roles by career area</h2>
-          <p className="mt-3 text-muted-foreground">Find early-career opportunities across technology, business, design and more.</p>
+          <p className="text-sm font-semibold text-primary uppercase tracking-wide">{content.eyebrow}</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold">{content.title}</h2>
+          <p className="mt-3 text-muted-foreground">{content.description}</p>
         </div>
 
         <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -22,7 +25,7 @@ export default function Categories() {
                     <Icon className="h-6 w-6" />
                   </div>
                   <h3 className="mt-4 font-semibold group-hover:text-primary transition-colors">{c.name}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{c.count} illustrative {c.count === 1 ? "opportunity" : "opportunities"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Browse opportunities →</p>
                 </article>
               </Link>
             );

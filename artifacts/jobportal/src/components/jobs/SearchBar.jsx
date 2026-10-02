@@ -3,12 +3,13 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { locations } from "@/data/locations.js";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function SearchBar({ initialQuery = "", initialLocation = "all", variant = "hero" }) {
   const [query, setQuery] = useState(initialQuery);
   const [loc, setLoc] = useState(initialLocation);
   const [, setLocation] = useLocation();
+  const { locations } = useSiteContent();
 
   function handleSubmit(e) {
     e.preventDefault();

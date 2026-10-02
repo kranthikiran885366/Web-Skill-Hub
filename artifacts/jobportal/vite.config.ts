@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
@@ -25,6 +26,9 @@ if (!basePath) {
     "BASE_PATH environment variable is required but was not provided.",
   );
 }
+
+const env = loadEnv(process.env.NODE_ENV || "development", path.resolve(import.meta.dirname, "../.."), "");
+const apiProxyTarget = env.VITE_API_PROXY_TARGET || env.API_PUBLIC_URL || "http://localhost:3001";
 
 export default defineConfig({
   base: basePath,
@@ -63,6 +67,12 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
+    proxy: {
+      "/api": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+      },
+    },
     fs: {
       strict: true,
     },
@@ -71,5 +81,11 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+    proxy: {
+      "/api": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+      },
+    },
   },
 });

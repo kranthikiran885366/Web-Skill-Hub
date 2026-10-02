@@ -15,20 +15,21 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { formatDate } from "@/utils/helpers.js";
 import Logo from "@/components/common/Logo.jsx";
-
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/jobs", label: "Jobs & Internships" },
-  { href: "/companies", label: "Companies" },
-  { href: "/employers", label: "For Employers" },
-  { href: "/about", label: "About" },
-];
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function Navbar() {
   const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
   const { ids: savedIds } = useSavedJobs(user?.id);
   const { items, unread, markRead } = useNotifications();
+  const { navigation } = useSiteContent();
+  const navLinks = [
+    { href: "/", label: navigation.home },
+    { href: "/jobs", label: navigation.jobs },
+    { href: "/companies", label: navigation.companies },
+    { href: "/employers", label: navigation.employers },
+    { href: "/about", label: navigation.about },
+  ];
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function Navbar() {
                 location.startsWith("/dashboard") ? "text-primary" : "text-foreground/70 hover:text-foreground"
               }`}
             >
-              Dashboard
+              {navigation.dashboard}
             </Link>
           )}
           {user?.role === "seeker" && (
@@ -83,7 +84,7 @@ export default function Navbar() {
                 location.startsWith("/wishlist") ? "text-primary" : "text-foreground/70 hover:text-foreground"
               }`}
             >
-              Saved Opportunities
+              {navigation.saved}
             </Link>
           )}
         </nav>
@@ -185,10 +186,10 @@ export default function Navbar() {
           ) : (
             <>
               <Link href="/login">
-                <Button variant="outline" className="ml-1">Log In</Button>
+                <Button variant="outline" className="ml-1">{navigation.login}</Button>
               </Link>
               <Link href="/signup">
-                <Button className="bg-primary text-primary-foreground hover:opacity-90">Join Free</Button>
+                <Button className="bg-primary text-primary-foreground hover:opacity-90">{navigation.signup}</Button>
               </Link>
             </>
           )}
@@ -233,10 +234,10 @@ export default function Navbar() {
               ) : (
                 <>
                   <Link href="/login">
-                    <Button variant="outline" className="w-full">Log In</Button>
+                    <Button variant="outline" className="w-full">{navigation.login}</Button>
                   </Link>
                   <Link href="/signup">
-                    <Button className="w-full bg-primary text-primary-foreground">Join Free</Button>
+                    <Button className="w-full bg-primary text-primary-foreground">{navigation.signup}</Button>
                   </Link>
                 </>
               )}

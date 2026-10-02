@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import SearchBar from "@/components/jobs/SearchBar.jsx";
 import { SiReact, SiGithub, SiGooglecloud, SiKubernetes, SiDocker, SiOpenjdk } from "react-icons/si";
 import { ArrowRight, BriefcaseBusiness, Grid2X2 } from "lucide-react";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 const floatingLogos = [
   { Icon: SiReact, color: "#61dafb", className: "top-[12%] left-[6%] hidden md:block", size: 56, label: "React" },
@@ -16,6 +17,9 @@ const floatingLogos = [
 ];
 
 export default function Hero() {
+  const { home } = useSiteContent();
+  const content = home.hero;
+
   return (
     <section className="relative overflow-hidden">
       {/* grid background */}
@@ -50,17 +54,17 @@ export default function Hero() {
       <div className="relative mx-auto max-w-5xl px-4 md:px-8 py-20 md:py-28 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
           <BriefcaseBusiness className="h-3.5 w-3.5 text-primary" />
-          <span>Illustrative jobs, internships & early-career roles</span>
+          <span>{content.eyebrow}</span>
         </div>
 
         <h1 className="mt-6 font-bold tracking-tight text-4xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05]">
-          Find your next <span className="bg-primary text-primary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[-1deg]">opportunity</span>
+          {content.lead} <span className="bg-primary text-primary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[-1deg]">{content.accent}</span>
           <br />
-          in one <span className="bg-secondary text-secondary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[1deg]">grid</span>
+          {content.subline} <span className="bg-secondary text-secondary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[1deg]">{content.closing}</span>
         </h1>
 
         <p className="mt-6 mx-auto max-w-2xl text-base md:text-lg text-muted-foreground">
-          Discover jobs, internships, graduate programs and campus opportunities. Check eligibility, see what is known, then apply directly through the employer.
+          {content.description}
         </p>
 
         <div className="mt-10 mx-auto max-w-3xl">
@@ -70,20 +74,20 @@ export default function Hero() {
         <div className="mt-6 flex items-center justify-center flex-wrap gap-3">
           <Link href="/jobs">
             <Button size="lg" className="bg-primary text-primary-foreground hover:opacity-90 px-7">
-              Explore Opportunities <ArrowRight className="ml-2 h-4 w-4" />
+              {content.primaryCta} <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>
           <Link href="/employers">
             <Button size="lg" variant="outline" className="px-7">
-              For Employers
+              {content.secondaryCta}
             </Button>
           </Link>
         </div>
 
         <div className="mt-8 text-xs text-muted-foreground">
-          Popular searches: <span className="text-foreground/80">Software Engineer · Internship · Data Analyst · Remote · Freshers</span>
+          Popular searches: <span className="text-foreground/80">{content.popularSearches}</span>
         </div>
-        <p className="mt-4 text-xs text-muted-foreground">Demo listings are illustrative and unverified; direct application links are not yet configured.</p>
+        <p className="mt-4 text-xs text-muted-foreground">{content.disclaimer}</p>
       </div>
 
       <style>{`

@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth.js";
 
 import Home from "@/pages/Home.jsx";
 import Jobs from "@/pages/Jobs.jsx";
@@ -11,6 +12,7 @@ import JobDetail from "@/pages/OpportunityDetail.jsx";
 import Companies from "@/pages/Companies.jsx";
 import CompanyDetail from "@/pages/CompanyDetail.jsx";
 import Login from "@/pages/Login.jsx";
+import { AdminLogin } from "@/pages/Login.jsx";
 import Signup from "@/pages/Signup.jsx";
 import Profile from "@/pages/Profile.jsx";
 import PostJob from "@/pages/PostJob.jsx";
@@ -25,9 +27,11 @@ import Cookies from "@/pages/Cookies.jsx";
 import ForgotPassword from "@/pages/ForgotPassword.jsx";
 import Wishlist from "@/pages/Wishlist.jsx";
 import NotFound from "@/pages/not-found.jsx";
-import Admin from "@/pages/Admin.jsx";
+import Admin from "@/pages/AdminDashboard.jsx";
+import OAuthCallback from "@/pages/OAuthCallback.jsx";
 
 const queryClient = new QueryClient();
+const publicPaths = new Set(["/login", "/admin/login", "/signup", "/forgot-password", "/oauth/callback"]);
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -35,6 +39,33 @@ function ScrollToTop() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [location]);
   return null;
+}
+
+function AuthenticationGate({ children }) {
+  const [location, setLocation] = useLocation();
+  const { user, loading } = useAuth();
+  const pathname = location.split("?")[0];
+  const isPublicPath = publicPaths.has(pathname);
+
+  useEffect(() => {
+    if (!loading && !user && !isPublicPath) {
+      const returnTo = `${window.location.pathname}${window.location.search}`;
+      const loginPath = pathname === "/admin" || pathname.startsWith("/admin/")
+        ? "/admin/login"
+        : "/login";
+      setLocation(`${loginPath}?next=${encodeURIComponent(returnTo)}`);
+    }
+  }, [isPublicPath, loading, setLocation, user]);
+
+  if (!isPublicPath && (loading || !user)) {
+    return (
+      <div className="grid min-h-screen place-items-center text-sm text-muted-foreground" role="status">
+        Checking your session...
+      </div>
+    );
+  }
+
+  return children;
 }
 
 function Router() {
@@ -48,8 +79,10 @@ function Router() {
         <Route path="/companies" component={Companies} />
         <Route path="/companies/:id" component={CompanyDetail} />
         <Route path="/login" component={Login} />
+        <Route path="/admin/login" component={AdminLogin} />
         <Route path="/signup" component={Signup} />
         <Route path="/forgot-password" component={ForgotPassword} />
+        <Route path="/oauth/callback" component={OAuthCallback} />
         <Route path="/profile" component={Profile} />
         <Route path="/post-opportunity" component={PostJob} />
         <Route path="/dashboard" component={Dashboard} />
@@ -73,7 +106,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
+          <AuthenticationGate>
+            <Router />
+          </AuthenticationGate>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

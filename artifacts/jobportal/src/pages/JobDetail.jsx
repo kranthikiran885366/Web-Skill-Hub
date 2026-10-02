@@ -3,12 +3,13 @@ import { Link, useLocation, useRoute } from "wouter";
 import PageShell from "@/components/layout/PageShell.jsx";
 import { getJob } from "@/services/jobService.js";
 import { useJobs } from "@/hooks/useJobsData.js";
-import { companies } from "@/data/companies.js";
+import { useCompanies } from "@/hooks/useCompanies.js";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
 import JobCard from "@/components/jobs/JobCard.jsx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth.js";
+import { safeRedirectPath } from "@/services/authService.js";
 import { useApplications, useSavedJobs } from "@/hooks/useJobsData.js";
 import { useCart } from "@/hooks/useCart.js";
 import { useReviews } from "@/hooks/useReviews.js";
@@ -31,7 +32,8 @@ export default function JobDetail() {
   const [, setLocation] = useLocation();
   const id = params?.id;
   const allJobs = useJobs();
-  const job = useMemo(() => getJob(id), [id, allJobs]);
+  const companies = useCompanies();
+  const job = useMemo(() => getJob(id, allJobs), [id, allJobs]);
   const { user } = useAuth();
   const { toggle, isSaved } = useSavedJobs(user?.id);
   const { apply, hasApplied } = useApplications(user?.id);
@@ -65,7 +67,7 @@ export default function JobDetail() {
   function handleApply() {
     if (!user) {
       toast({ title: "Sign in to enrol", description: "You need an account to enrol in this course." });
-      setLocation("/login?next=" + encodeURIComponent(`/courses/${job.id}`));
+      setLocation(safeRedirectPath("/login?next=" + encodeURIComponent(`/courses/${job.id}`)));
       return;
     }
     setOpen(true);
@@ -92,7 +94,7 @@ export default function JobDetail() {
 
   function handleAddToCart() {
     if (!user) {
-      setLocation("/login?next=" + encodeURIComponent(`/courses/${job.id}`));
+      setLocation(safeRedirectPath("/login?next=" + encodeURIComponent(`/courses/${job.id}`)));
       return;
     }
     try {
@@ -196,7 +198,7 @@ export default function JobDetail() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground text-center md:text-left mt-1 inline-flex items-center gap-1 justify-center md:justify-start">
-                <Users className="h-3 w-3" /> {job.applicants.toLocaleString("en-IN")} learners enrolled
+                <Users className="h-3 w-3" /> {(job.applicants ?? 0).toLocaleString("en-IN")} learners enrolled
               </p>
             </div>
           </div>

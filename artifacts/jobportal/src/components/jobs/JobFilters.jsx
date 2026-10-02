@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { locations } from "@/data/locations.js";
-import { categories } from "@/data/categories.js";
-import { companies } from "@/data/companies.js";
+import { useCompanies } from "@/hooks/useCompanies.js";
+import { useSiteContent } from "@/services/siteContentService.js";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 
 const formats = ["On-site", "Hybrid", "Remote"];
@@ -41,6 +40,9 @@ function ToggleRow({ checked, onChange, label, count }) {
 }
 
 export default function JobFilters({ filters, setFilters, onReset }) {
+  const { locations, categories } = useSiteContent();
+  const companies = useCompanies();
+
   function toggle(key, value) {
     const arr = filters[key] || [];
     const next = arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];

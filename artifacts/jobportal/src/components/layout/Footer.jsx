@@ -2,6 +2,7 @@ import { Twitter, Linkedin, Github, Instagram, Mail, MapPin, Phone } from "lucid
 import { Link } from "wouter";
 import Logo from "@/components/common/Logo.jsx";
 import NewsletterForm from "@/components/common/NewsletterForm.jsx";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 const sections = [
   {
@@ -44,6 +45,9 @@ const sections = [
 ];
 
 export default function Footer() {
+  const { footer } = useSiteContent();
+  const footerSections = footer.sections || sections;
+
   return (
     <footer className="border-t border-border bg-muted/30 mt-24">
       <div className="mx-auto max-w-7xl px-4 md:px-8 py-14">
@@ -51,17 +55,17 @@ export default function Footer() {
           <div>
             <Logo size="lg" />
             <p className="mt-5 text-sm text-muted-foreground leading-relaxed max-w-sm">
-              Find jobs, internships and early-career opportunities. Review the details, then apply directly with the employer.
+              {footer.description}
             </p>
             <div className="mt-5 space-y-2 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="h-4 w-4" /> Koramangala, Bangalore, India
+                <MapPin className="h-4 w-4" /> {footer.location}
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="h-4 w-4" /> Contact details not configured
+                <Mail className="h-4 w-4" /> {footer.email}
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-4 w-4" /> Phone support not available
+                <Phone className="h-4 w-4" /> {footer.phone}
               </div>
             </div>
             <div className="mt-5 flex items-center gap-2">
@@ -85,9 +89,9 @@ export default function Footer() {
 
           <div>
             <div className="rounded-2xl border border-border bg-card p-5 md:p-6 mb-8">
-              <h4 className="text-base font-semibold">Get new opportunities in your inbox</h4>
+              <h4 className="text-base font-semibold">{footer.newsletterTitle}</h4>
               <p className="mt-1 text-sm text-muted-foreground">
-                Receive opportunity updates. Subscription delivery and unsubscribe settings are not configured in this demo.
+                {footer.newsletterDescription}
               </p>
               <div className="mt-4">
                 <NewsletterForm variant="inline" />
@@ -95,7 +99,7 @@ export default function Footer() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
-              {sections.map((sec) => (
+              {footerSections.map((sec) => (
                 <div key={sec.title}>
                   <h4 className="text-sm font-semibold text-foreground">{sec.title}</h4>
                   <ul className="mt-4 space-y-2.5">

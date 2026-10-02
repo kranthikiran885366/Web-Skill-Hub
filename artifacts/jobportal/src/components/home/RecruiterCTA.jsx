@@ -1,14 +1,12 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Check } from "lucide-react";
-
-const points = [
-  "Publish roles with clear eligibility and requirements",
-  "Link candidates directly to your official application page",
-  "Keep source information and closing dates easy to find",
-];
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function RecruiterCTA() {
+  const { home } = useSiteContent();
+  const content = home.recruiter;
+
   return (
     <section className="py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -18,15 +16,15 @@ export default function RecruiterCTA() {
 
           <div className="relative grid md:grid-cols-2 gap-8 items-center">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-80">For employers</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-80">{content.eyebrow}</p>
               <h2 className="mt-3 text-3xl md:text-4xl font-bold leading-tight">
-                Bring your next opportunity into focus.
+                {content.title}
               </h2>
               <p className="mt-3 text-base opacity-90 leading-relaxed">
-                Share an opening with students and early-career candidates. LaunchGrid discovery should send applicants to your official application page.
+                {content.description}
               </p>
               <ul className="mt-6 space-y-2.5">
-                {points.map((p) => (
+                {content.points.map((p) => (
                   <li key={p} className="flex items-start gap-2.5 text-sm">
                     <span className="mt-0.5 grid h-5 w-5 place-items-center rounded-full bg-white/20 flex-shrink-0">
                       <Check className="h-3 w-3" />
@@ -38,12 +36,12 @@ export default function RecruiterCTA() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link href="/post-opportunity">
                   <Button size="lg" className="bg-white text-primary hover:bg-white/90 gap-2">
-                    Post an Opportunity <ArrowRight className="h-4 w-4" />
+                    {content.primaryCta} <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/signup">
                   <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white">
-                    Employer access
+                    {content.secondaryCta}
                   </Button>
                 </Link>
               </div>
@@ -55,17 +53,17 @@ export default function RecruiterCTA() {
                   <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">LG</div>
                   <div>
                     <p className="text-sm font-semibold">LaunchGrid listing preview</p>
-                    <p className="text-xs text-muted-foreground">Illustrative content · not a live vacancy</p>
+                    <p className="text-xs text-muted-foreground">LaunchGrid listing preview</p>
                   </div>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div className="rounded-lg border border-border p-3">
                     <p className="text-sm font-medium">Software Engineer · Early Careers</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Location and eligibility · review source</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Bengaluru · Hybrid · Freshers</p>
                   </div>
                   <div className="rounded-lg border border-border p-3">
                     <p className="text-sm font-medium">Product Design Intern</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Internship · application link not configured</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Remote · Internship · Apply on employer site</p>
                   </div>
                 </div>
               </div>

@@ -5,8 +5,8 @@ import { useJobs } from "@/hooks/useJobsData.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useSavedJobs } from "@/hooks/useJobsData.js";
 import { useToast } from "@/hooks/use-toast";
-import { companies } from "@/data/companies.js";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
+import { useCompanies } from "@/hooks/useCompanies.js";
 import JobCard from "@/components/jobs/JobCard.jsx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ export default function OpportunityDetail() {
   const [, params] = useRoute("/jobs/:id");
   const id = params?.id;
   const jobs = useJobs();
+  const companies = useCompanies();
   const job = useMemo(() => jobs.find((item) => item.id === id), [id, jobs]);
   const company = companies.find((item) => item.id === job?.companyId);
   const { user } = useAuth();
@@ -73,7 +74,7 @@ export default function OpportunityDetail() {
                   <Badge variant="secondary" className="capitalize">{job.category.replace(/-/g, " ")}</Badge>
                   <Badge className="bg-primary/10 text-primary border-0">{job.type}</Badge>
                   <Badge variant="outline" className="gap-1">
-                    <ShieldQuestion className="h-3 w-3" /> Unverified sample
+                    <ShieldQuestion className="h-3 w-3" /> {job.verificationStatus === "verified" ? "Verified" : "Unverified"}
                   </Badge>
                 </div>
                 <h1 className="text-2xl md:text-3xl font-bold leading-tight">{job.title}</h1>
@@ -142,13 +143,13 @@ export default function OpportunityDetail() {
               <section>
                 <h2 className="text-lg font-semibold">Related skills</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {job.skills.map((skill) => <Badge key={skill} variant="secondary" className="text-sm font-normal py-1.5 px-3">{skill}</Badge>)}
+                  {(Array.isArray(job.skills) ? job.skills : []).map((skill) => <Badge key={skill} variant="secondary" className="text-sm font-normal py-1.5 px-3">{skill}</Badge>)}
                 </div>
               </section>
               <section>
                 <h2 className="text-lg font-semibold">What to check before applying</h2>
                 <ul className="mt-3 space-y-2">
-                  {job.requirements.map((requirement) => (
+                  {(Array.isArray(job.requirements) ? job.requirements : ["Eligibility information: Not specified"]).map((requirement) => (
                     <li key={requirement} className="flex items-start gap-2.5 text-sm text-muted-foreground">
                       <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                       <span>{requirement}</span>
@@ -186,7 +187,7 @@ export default function OpportunityDetail() {
               </div>
               <div className="rounded-lg border border-border p-4 text-sm">
                 <p className="font-medium">Source and verification</p>
-                <p className="mt-1 text-muted-foreground">{job.sourceUrl || "Source URL not available"} · Listing status: unverified sample</p>
+                <p className="mt-1 text-muted-foreground">{job.sourceUrl || "Source URL not available"} · Listing status: {job.verificationStatus || "unverified"}</p>
               </div>
             </TabsContent>
 
@@ -197,7 +198,7 @@ export default function OpportunityDetail() {
               </section>
               <section>
                 <h3 className="font-semibold">Is this listing verified?</h3>
-                <p className="mt-2 text-sm text-muted-foreground">No. This illustrative demo listing has not been verified. Check the employer’s official careers page for current information.</p>
+                <p className="mt-2 text-sm text-muted-foreground">{job.verificationStatus === "verified" ? "This listing has been checked by LaunchGrid against its recorded source and application URL." : "This listing has not been verified. Check the employer’s official careers page for current information."}</p>
               </section>
               <section>
                 <h3 className="font-semibold">Has my application been submitted?</h3>
@@ -235,7 +236,7 @@ export default function OpportunityDetail() {
               <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Type: {job.type}</li>
               <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Work mode: {job.workMode}</li>
               <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Deadline: {job.deadline ? formatDate(job.deadline) : "Not specified"}</li>
-              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Source checked: No</li>
+              <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 text-primary mt-0.5" />Source checked: {job.verificationStatus === "verified" ? "Yes" : "No"}</li>
             </ul>
           </div>
         </aside>
@@ -258,7 +259,20 @@ function getSafeApplicationUrl(value) {
   try {
     const url = new URL(value);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
-    if (url.hostname === "localhost" || url.hostname.endsWith(".localhost") || url.hostname === "127.0.0.1" || url.hostname === "::1") return null;
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".localhost")) return null;
+    if (host === "127.0.0.1" || host === "::1" || host === "0.0.0.0") return null;
+    // Block private/link-local IP ranges
+    const privateRanges = [
+      /^10\./,
+      /^192\.168\./,
+      /^172\.(1[6-9]|2\d|3[01])\./,
+      /^169\.254\./,
+      /^0\./,
+      /^fc00:/i,
+      /^fe80:/i,
+    ];
+    if (privateRanges.some((re) => re.test(host))) return null;
     return url.href;
   } catch {
     return null;

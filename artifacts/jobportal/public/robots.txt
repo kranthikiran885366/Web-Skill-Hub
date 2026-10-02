@@ -1,0 +1,15 @@
+User-agent: *
+Disallow: /admin
+Disallow: /profile
+Disallow: /dashboard
+Disallow: /wishlist
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-confirmation
+Disallow: /my-learning
+Disallow: /learn/
+Disallow: /oauth/
+
+Allow: /
+
+Sitemap: https://launchgrid.in/sitemap.xml

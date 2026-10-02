@@ -4,10 +4,10 @@ import PageHeader from "@/components/common/PageHeader.jsx";
 import { useCart } from "@/hooks/useCart.js";
 import { useJobs } from "@/hooks/useJobsData.js";
 import { useAuth } from "@/hooks/useAuth.js";
+import { useCompanies } from "@/hooks/useCompanies.js";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
-import { companies } from "@/data/companies.js";
 import { ShoppingCart, Trash2, Tag, IndianRupee, ArrowRight, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -19,6 +19,7 @@ export default function Cart() {
   const { user } = useAuth();
   const { ids, remove } = useCart(user?.id);
   const allJobs = useJobs();
+  const companies = useCompanies();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const items = ids.map((id) => allJobs.find((j) => j.id === id)).filter(Boolean);

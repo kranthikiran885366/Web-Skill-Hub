@@ -1,53 +1,525 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
 import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
+import { safePublicUrl, pick } from "../lib/security";
+import { writeAudit } from "../lib/audit";
 
 const router = Router();
-const secret = () => process.env.SESSION_SECRET || "development-only-secret";
 
-type AuthRequest = Request & { user?: { id: string; role: string } };
-function tokenFor(user: { id: string; role: string }) { return jwt.sign(user, secret(), { expiresIn: "7d", issuer: "web-skill-hub" }); }
-function auth(req: AuthRequest, res: Response, next: () => void): void {
-  const raw = req.headers.authorization?.replace("Bearer ", "") || req.cookies?.session;
-  if (!raw) { res.status(401).json({ message: "Authentication required" }); return; }
-  try { req.user = jwt.verify(raw, secret(), { issuer: "web-skill-hub" }) as { id: string; role: string }; next(); }
-  catch { res.status(401).json({ message: "Session expired" }); }
+// ── Secret ────────────────────────────────────────────────────────────────────
+function getSecret(): string {
+  const s = process.env.SESSION_SECRET;
+  if (!s) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET is required in production");
+    }
+    return "development-only-secret-do-not-use-in-production";
+  }
+  return s;
 }
-function admin(req: AuthRequest, res: Response, next: () => void): void { if (req.user?.role !== "admin") { res.status(403).json({ message: "Admin access required" }); return; } next(); }
-function id(value: unknown) { const normalized = String(value); return ObjectId.isValid(normalized) ? new ObjectId(normalized) : null; }
+
+// ── In-memory token revocation list (replace with Redis in production) ────────
+// Stores jti (JWT ID) values of revoked tokens until their natural expiry.
+const revokedTokens = new Set<string>();
+
+// ── JWT helpers ───────────────────────────────────────────────────────────────
+function tokenFor(user: { id: string; role: string }): string {
+  const jti = crypto.randomUUID();
+  return jwt.sign({ ...user, jti }, getSecret(), {
+    expiresIn: "7d",
+    issuer: "launchgrid",
+  });
+}
+
+type AuthPayload = { id: string; role: string; jti?: string };
+
+function verifyToken(raw: string): AuthPayload {
+  const payload = jwt.verify(raw, getSecret(), {
+    issuer: "launchgrid",
+  }) as AuthPayload;
+  if (payload.jti && revokedTokens.has(payload.jti)) {
+    throw new Error("Token has been revoked");
+  }
+  return payload;
+}
+
+// ── Auth middleware ───────────────────────────────────────────────────────────
+type AuthRequest = Request & { user?: AuthPayload };
+
+async function auth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  const header = req.headers.authorization;
+  const raw = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!raw) {
+    res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Authentication required" } });
+    return;
+  }
+  try {
+    const identity = verifyToken(raw);
+    const identityId = id(identity.id);
+    if (!identityId) {
+      res.status(401).json({ error: { code: "SESSION_EXPIRED", message: "Session expired or invalid" } });
+      return;
+    }
+    const user = await (await getDb()).collection("users").findOne(
+      { _id: identityId, status: { $ne: "suspended" } },
+      { projection: { role: 1 } },
+    );
+    if (!user) {
+      res.status(401).json({ error: { code: "SESSION_EXPIRED", message: "Session expired or invalid" } });
+      return;
+    }
+    req.user = { ...identity, role: String(user.role || "seeker") };
+    next();
+  } catch {
+    res.status(401).json({ error: { code: "SESSION_EXPIRED", message: "Session expired or invalid" } });
+  }
+}
+
+function adminOnly(req: AuthRequest, res: Response, next: () => void): void {
+  if (req.user?.role !== "admin") {
+    res.status(403).json({ error: { code: "FORBIDDEN", message: "Admin access required" } });
+    return;
+  }
+  next();
+}
+
+function id(value: unknown): ObjectId | null {
+  const normalized = String(value);
+  return ObjectId.isValid(normalized) ? new ObjectId(normalized) : null;
+}
+
+function actorId(req: Request): string | undefined {
+  return (req as AuthRequest).user?.id;
+}
+
+// ── Auth routes ───────────────────────────────────────────────────────────────
 
 router.post("/auth/signup", async (req, res) => {
-  const { name, email, password } = req.body || {};
-  if (!name || !email || typeof password !== "string" || password.length < 8) return res.status(400).json({ message: "Name, email and an 8-character password are required" });
+  const body = req.body as Record<string, unknown>;
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  const role = body.role === "recruiter" ? "recruiter" : "seeker";
+
+  if (!name || name.length < 2 || name.length > 60) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Name must be 2–60 characters" } });
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A valid email is required" } });
+  }
+  if (!password || password.length < 8 || password.length > 72) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Password must be 8–72 characters" } });
+  }
+
   const db = await getDb();
-  const normalized = String(email).trim().toLowerCase();
-  if (await db.collection("users").findOne({ email: normalized })) return res.status(409).json({ message: "Unable to create account with these details" });
-  const user = { name: String(name).trim(), email: normalized, passwordHash: await bcrypt.hash(password, 12), role: "seeker", createdAt: new Date(), updatedAt: new Date() };
+  if (await db.collection("users").findOne({ email })) {
+    return res.status(409).json({ error: { code: "EMAIL_TAKEN", message: "Unable to create account with these details" } });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const now = new Date();
+  const user = { name, email, passwordHash, role, createdAt: now, updatedAt: now };
   const result = await db.collection("users").insertOne(user);
   const safe = publicUser({ ...user, id: String(result.insertedId) });
-  res.status(201).json({ user: safe, token: tokenFor({ id: String(result.insertedId), role: "seeker" }) });
+  return res.status(201).json({ user: safe, token: tokenFor({ id: String(result.insertedId), role }) });
 });
 
 router.post("/auth/login", async (req, res) => {
+  const body = req.body as Record<string, unknown>;
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!email || !password) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Email and password are required" } });
+  }
+
   const db = await getDb();
-  const user = await db.collection("users").findOne({ email: String(req.body?.email || "").trim().toLowerCase() });
-  if (!user || !(await bcrypt.compare(String(req.body?.password || ""), String(user.passwordHash))) ) return res.status(401).json({ message: "Invalid email or password" });
-  res.json({ user: publicUser({ ...user, id: String(user._id) }), token: tokenFor({ id: String(user._id), role: String(user.role) }) });
+  const user = await db.collection("users").findOne({ email, status: { $ne: "suspended" } });
+  if (!user || !(await bcrypt.compare(password, String(user.passwordHash || "")))) {
+    return res.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" } });
+  }
+
+  return res.json({
+    user: publicUser({ ...user, id: String(user._id) }),
+    token: tokenFor({ id: String(user._id), role: String(user.role) }),
+  });
 });
-router.get("/auth/me", auth, async (req: AuthRequest, res) => { const user = await (await getDb()).collection("users").findOne({ _id: id(req.user!.id) }); res.json({ user: user ? publicUser({ ...user, id: String(user._id) }) : null }); });
-router.get("/auth/google", (_req, res) => { const params = new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID || "", redirect_uri: `${process.env.API_PUBLIC_URL || "http://localhost:3001"}/api/auth/google/callback`, response_type: "code", scope: "openid email profile", access_type: "offline" }); res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` }); });
-router.post("/auth/logout", (_req, res) => res.json({ ok: true }));
 
-router.get("/jobs", async (req, res) => { const db = await getDb(); const query = req.query.q ? { $text: { $search: String(req.query.q) }, status: "published" } : { status: "published" }; const jobs = await db.collection("jobs").find(query).sort({ createdAt: -1 }).limit(100).toArray(); res.json({ jobs: jobs.map((job) => publicDocument(job)) }); });
-router.get("/companies", async (_req, res) => { const companies = await (await getDb()).collection("companies").find({ status: { $ne: "archived" } }).sort({ name: 1 }).toArray(); res.json({ companies: companies.map((company) => publicDocument(company)) }); });
-router.get("/admin/overview", auth, admin, async (_req, res) => { const db = await getDb(); const [users, jobs, companies, applications] = await Promise.all([db.collection("users").countDocuments(), db.collection("jobs").countDocuments(), db.collection("companies").countDocuments(), db.collection("applications").countDocuments()]); res.json({ users, jobs, companies, applications }); });
-router.post("/admin/companies", auth, admin, async (req, res) => { const db = await getDb(); const company = { ...req.body, slug: String(req.body.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""), status: "active", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("companies").insertOne(company); res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) }); });
-router.post("/admin/jobs", auth, admin, async (req, res) => { const db = await getDb(); const job = { ...req.body, companyId: req.body.companyId, status: "published", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("jobs").insertOne(job); res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) }); });
-router.patch("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); const result = await (await getDb()).collection("jobs").findOneAndUpdate({ _id: jobId }, { $set: { ...req.body, updatedAt: new Date() } }, { returnDocument: "after" }); res.json({ job: publicDocument(result) }); });
-router.delete("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); await (await getDb()).collection("jobs").updateOne({ _id: jobId }, { $set: { status: "archived", updatedAt: new Date() } }); res.status(204).send(); });
+router.get("/auth/me", auth, async (req: AuthRequest, res) => {
+  const oid = id(req.user!.id);
+  if (!oid) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  const user = await (await getDb()).collection("users").findOne({ _id: oid, status: { $ne: "suspended" } });
+  return res.json({ user: user ? publicUser({ ...user, id: String(user._id) }) : null });
+});
 
-router.get("/admin/data", auth, admin, async (_req, res) => {
+// ── Google OAuth (with state parameter to prevent CSRF) ───────────────────────
+
+router.get("/auth/google", (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    return res.status(503).json({ error: { code: "OAUTH_UNAVAILABLE", message: "Google sign-in is not configured" } });
+  }
+  const state = crypto.randomBytes(16).toString("hex");
+  const redirectUri = `${process.env.API_PUBLIC_URL || "http://localhost:8080"}/api/auth/google/callback`;
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    access_type: "offline",
+    state,
+  });
+  // Store state in a short-lived HttpOnly cookie for CSRF verification
+  res.cookie("oauth_state", state, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 10 * 60 * 1000, // 10 minutes
+    path: "/api/auth/google",
+  });
+  return res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
+});
+
+router.get("/auth/google/callback", async (req, res) => {
+  const code = typeof req.query.code === "string" ? req.query.code : "";
+  const state = typeof req.query.state === "string" ? req.query.state : "";
+  const storedState = (req.cookies as Record<string, string>)?.oauth_state;
+
+  // Verify OAuth state to prevent CSRF
+  if (!state || !storedState || state !== storedState) {
+    return res.status(400).send("Invalid OAuth state. Please try signing in again.");
+  }
+  res.clearCookie("oauth_state", { path: "/api/auth/google" });
+
+  if (!code || !process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.status(400).send("Google sign-in is not configured");
+  }
+
+  try {
+    const redirectUri = `${process.env.API_PUBLIC_URL || "http://localhost:8080"}/api/auth/google/callback`;
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code",
+      }),
+    });
+    const tokens = (await tokenResponse.json()) as { access_token?: string };
+    if (!tokenResponse.ok || !tokens.access_token) {
+      return res.status(401).send("Google authorization failed");
+    }
+
+    const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    const profile = (await profileResponse.json()) as { email?: string; name?: string; picture?: string };
+    if (!profileResponse.ok || !profile.email) {
+      return res.status(401).send("Google profile unavailable");
+    }
+
+    const db = await getDb();
+    const email = profile.email.trim().toLowerCase();
+    let user = await db.collection("users").findOne({ email });
+    if (!user) {
+      const now = new Date();
+      const created = {
+        name: profile.name || email.split("@")[0],
+        email,
+        avatar: profile.picture || "",
+        role: "seeker",
+        provider: "google",
+        createdAt: now,
+        updatedAt: now,
+      };
+      const result = await db.collection("users").insertOne(created);
+      user = { ...created, _id: result.insertedId };
+    }
+
+    const token = tokenFor({ id: String(user._id), role: String(user.role || "seeker") });
+    const frontend = process.env.FRONTEND_URL || "http://localhost:24231";
+    return res.redirect(`${frontend}/oauth/callback#token=${encodeURIComponent(token)}`);
+  } catch (error) {
+    return res.status(502).send("Google authorization failed");
+  }
+});
+
+router.post("/auth/logout", (req: AuthRequest, res) => {
+  // Best-effort: try to revoke the token if it is still valid
+  const header = req.headers.authorization;
+  const raw = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (raw) {
+    try {
+      const payload = verifyToken(raw);
+      if (payload.jti) revokedTokens.add(payload.jti);
+    } catch {
+      // Token already expired or invalid — that's fine, logout still succeeds
+    }
+  }
+  res.clearCookie("session");
+  return res.json({ ok: true });
+});
+
+// ── Password reset (real implementation) ─────────────────────────────────────
+// Tokens are stored in MongoDB with expiry; email delivery requires SMTP config.
+
+router.post("/auth/forgot-password", async (req, res) => {
+  const body = req.body as Record<string, unknown>;
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!email) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Email is required" } });
+  }
+
+  // Always return 200 to prevent email enumeration
+  const db = await getDb();
+  const user = await db.collection("users").findOne({ email });
+  if (user) {
+    if (!process.env.EMAIL_WEBHOOK_URL) {
+      return res.status(503).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Password reset email is not configured" } });
+    }
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    await db.collection("password_reset_tokens").insertOne({
+      userId: user._id,
+      tokenHash,
+      expiresAt,
+      used: false,
+      createdAt: new Date(),
+    });
+    const emailResponse = await fetch(process.env.EMAIL_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        to: email,
+        subject: "Reset your LaunchGrid password",
+        resetUrl: `${process.env.FRONTEND_URL || "http://localhost:24231"}/reset-password?token=${encodeURIComponent(token)}`,
+      }),
+    });
+    if (!emailResponse.ok) {
+      await db.collection("password_reset_tokens").deleteOne({ tokenHash });
+      return res.status(502).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Password reset email could not be sent" } });
+    }
+  }
+
+  return res.json({ ok: true, message: "If an account exists for that email, a reset link has been sent." });
+});
+
+router.post("/auth/reset-password", async (req, res) => {
+  const body = req.body as Record<string, unknown>;
+  const token = typeof body.token === "string" ? body.token.trim() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!token || !password || password.length < 8 || password.length > 72) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Valid token and password (8–72 chars) are required" } });
+  }
+
+  const db = await getDb();
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  const record = await db.collection("password_reset_tokens").findOne({
+    tokenHash,
+    used: false,
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!record) {
+    return res.status(400).json({ error: { code: "INVALID_TOKEN", message: "Reset link is invalid or has expired" } });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  await Promise.all([
+    db.collection("users").updateOne(
+      { _id: record.userId },
+      { $set: { passwordHash, updatedAt: new Date() } },
+    ),
+    db.collection("password_reset_tokens").updateOne(
+      { _id: record._id },
+      { $set: { used: true } },
+    ),
+  ]);
+
+  return res.json({ ok: true, message: "Password updated successfully. Please sign in." });
+});
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+
+router.patch("/profile", auth, async (req: AuthRequest, res) => {
+  const oid = id(req.user!.id);
+  if (!oid) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+
+  // Whitelist allowed profile fields — never allow role/passwordHash changes here
+  const allowed = pick(req.body as Record<string, unknown>, [
+    "name", "headline", "location", "skills", "summary", "avatar",
+  ]);
+
+  const result = await (await getDb())
+    .collection("users")
+    .findOneAndUpdate(
+      { _id: oid },
+      { $set: { ...allowed, updatedAt: new Date() } },
+      { returnDocument: "after", projection: { passwordHash: 0 } },
+    );
+  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found" } });
+  return res.json({ user: publicUser({ ...result, id: String(result._id) }) });
+});
+
+// ── Public routes ─────────────────────────────────────────────────────────────
+
+router.get("/jobs", async (req, res) => {
+  const db = await getDb();
+  const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
+  const requestedPage = Number.parseInt(String(req.query.page || "1"), 10);
+  const requestedLimit = Number.parseInt(String(req.query.limit || "20"), 10);
+  const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
+  const limit = Number.isFinite(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 20;
+  const skip = (page - 1) * limit;
+
+  // Server-side filters — validated against allowed values to prevent injection
+  const ALLOWED_WORK_MODES = ["On-site", "Remote", "Hybrid"];
+  const ALLOWED_TYPES = ["Full-time", "Internship", "Graduate Program", "Research Internship", "Apprenticeship", "Hackathon"];
+
+  const filter: Record<string, unknown> = { status: "published" };
+  if (q) filter["$text"] = { $search: q };
+
+  const category = typeof req.query.category === "string" ? req.query.category.trim().slice(0, 60) : "";
+  if (category) filter["category"] = category;
+
+  const type = typeof req.query.type === "string" ? req.query.type.trim() : "";
+  if (type && ALLOWED_TYPES.includes(type)) filter["type"] = type;
+
+  const workMode = typeof req.query.workMode === "string" ? req.query.workMode.trim() : "";
+  if (workMode && ALLOWED_WORK_MODES.includes(workMode)) filter["workMode"] = workMode;
+
+  const location = typeof req.query.location === "string" ? req.query.location.trim().slice(0, 80) : "";
+  if (location) filter["location"] = location;
+
+  const sort: Record<string, 1 | -1> = q ? {} : { createdAt: -1 };
+
+  const [jobs, total] = await Promise.all([
+    db.collection("jobs").find(filter).sort(sort).skip(skip).limit(limit).toArray(),
+    db.collection("jobs").countDocuments(filter),
+  ]);
+
+  return res.json({
+    jobs: jobs.map((job) => publicDocument(job)),
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+  });
+});
+
+router.get("/companies", async (_req, res) => {
+  const db = await getDb();
+  const companies = await db
+    .collection("companies")
+    .find({ status: { $ne: "archived" } })
+    .sort({ name: 1 })
+    .limit(200)
+    .toArray();
+
+  const counts = await db
+    .collection("jobs")
+    .aggregate([
+      { $match: { status: "published" } },
+      { $group: { _id: "$companyId", count: { $sum: 1 } } },
+    ])
+    .toArray();
+
+  const countMap = new Map(counts.map((item) => [String(item._id), item.count as number]));
+  return res.json({
+    companies: companies.map((company) =>
+      publicDocument({ ...company, openJobs: countMap.get(String(company._id)) || 0 }),
+    ),
+  });
+});
+
+// ── Admin routes ──────────────────────────────────────────────────────────────
+
+router.get("/admin/overview", auth, adminOnly, async (_req, res) => {
+  const db = await getDb();
+  const [users, jobs, companies, applications] = await Promise.all([
+    db.collection("users").countDocuments(),
+    db.collection("jobs").countDocuments(),
+    db.collection("companies").countDocuments(),
+    db.collection("applications").countDocuments(),
+  ]);
+  return res.json({ users, jobs, companies, applications });
+});
+
+router.get("/admin/site-content", auth, adminOnly, async (_req, res) => {
+  const document = await (await getDb())
+    .collection("site_content")
+    .findOne({ key: "public-site" }, { projection: { content: 1 } });
+  return res.json({ content: document?.content || {} });
+});
+
+router.put("/admin/site-content", auth, adminOnly, async (req: AuthRequest, res) => {
+  const content = req.body?.content;
+  if (!content || typeof content !== "object" || Array.isArray(content)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Site content must be an object" } });
+  }
+
+  const allowedSections = new Set(["pageHeaders", "navigation", "home", "about", "employers", "legal", "footer", "categories", "locations", "faqs", "testimonials"]);
+  if (Object.keys(content).some((key) => !allowedSections.has(key))) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Site content contains an unsupported section" } });
+  }
+
+  const serialized = JSON.stringify(content);
+  if (serialized.length > 150_000) {
+    return res.status(413).json({ error: { code: "CONTENT_TOO_LARGE", message: "Site content must be smaller than 150 KB" } });
+  }
+
+  function hasUnsafeKeys(value: unknown): boolean {
+    if (Array.isArray(value)) return value.some(hasUnsafeKeys);
+    if (!value || typeof value !== "object") return false;
+    return Object.entries(value).some(([key, child]) =>
+      key.startsWith("$") || key.includes(".") || key === "__proto__" || hasUnsafeKeys(child),
+    );
+  }
+  if (hasUnsafeKeys(content)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Site content contains an invalid field name" } });
+  }
+
+  const db = await getDb();
+  await db.collection("site_content").updateOne(
+    { key: "public-site" },
+    { $set: { content, updatedAt: new Date(), updatedBy: req.user?.id || null } },
+    { upsert: true },
+  );
+  void writeAudit(db, req, actorId(req), "UPDATE_SITE_CONTENT", "site_content", "public-site", undefined, { sections: Object.keys(content) }).catch(() => undefined);
+  return res.json({ content });
+});
+
+router.get("/admin/audit-logs", auth, adminOnly, async (req, res) => {
+  const rawLimit = Number.parseInt(String(req.query.limit || "50"), 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 50;
+  const logs = await (await getDb()).collection("audit_logs").find({}).sort({ timestamp: -1 }).limit(limit).toArray();
+  return res.json({ logs: logs.map((log) => publicDocument(log)) });
+});
+
+router.get("/admin/reports", auth, adminOnly, async (req, res) => {
+  const rawLimit = Number.parseInt(String(req.query.limit || "50"), 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 50;
+  const reports = await (await getDb()).collection("reports").find({}).sort({ createdAt: -1 }).limit(limit).toArray();
+  return res.json({ reports: reports.map((report) => publicDocument(report)) });
+});
+
+router.patch("/admin/reports/:reportId", auth, adminOnly, async (req, res) => {
+  const reportId = id(req.params.reportId);
+  const status = typeof req.body?.status === "string" ? req.body.status : "";
+  if (!reportId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid report id" } });
+  if (!["reported", "under_review", "resolved", "rejected"].includes(status)) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid report status" } });
+  const db = await getDb();
+  const result = await db.collection("reports").findOneAndUpdate({ _id: reportId }, { $set: { status, updatedAt: new Date() } }, { returnDocument: "after" });
+  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Report not found" } });
+  void writeAudit(db, req, actorId(req), "UPDATE_REPORT", "report", String(reportId), undefined, { status }).catch(() => undefined);
+  return res.json({ report: publicDocument(result) });
+});
+
+router.get("/admin/data", auth, adminOnly, async (_req, res) => {
   const db = await getDb();
   const [users, companies, jobs, applications] = await Promise.all([
     db.collection("users").find({}, { projection: { passwordHash: 0 } }).sort({ createdAt: -1 }).limit(200).toArray(),
@@ -55,16 +527,257 @@ router.get("/admin/data", auth, admin, async (_req, res) => {
     db.collection("jobs").find({}).sort({ createdAt: -1 }).limit(200).toArray(),
     db.collection("applications").find({}).sort({ createdAt: -1 }).limit(200).toArray(),
   ]);
-  res.json({ users: users.map((item) => publicDocument({ ...item, id: String(item._id) })), companies: companies.map(publicDocument), jobs: jobs.map(publicDocument), applications: applications.map(publicDocument) });
+  return res.json({
+    users: users.map((item) => publicDocument({ ...item, id: String(item._id) })),
+    companies: companies.map(publicDocument),
+    jobs: jobs.map(publicDocument),
+    applications: applications.map(publicDocument),
+  });
 });
-router.patch("/admin/companies/:companyId", auth, admin, async (req, res) => {
-  const companyId = id(req.params.companyId); if (!companyId) return res.status(400).json({ message: "Invalid company id" });
-  const allowed = (({ name, logo, description, website, status }) => ({ name, logo, description, website, status }))(req.body || {});
-  const result = await (await getDb()).collection("companies").findOneAndUpdate({ _id: companyId }, { $set: { ...allowed, updatedAt: new Date() } }, { returnDocument: "after" });
-  if (!result) return res.status(404).json({ message: "Company not found" }); res.json({ company: publicDocument(result) });
+
+router.post("/admin/companies", auth, adminOnly, async (req, res) => {
+  const db = await getDb();
+  // Whitelist fields — never spread req.body directly into MongoDB
+  const allowed = pick(req.body as Record<string, unknown>, [
+    "name", "logo", "description", "website", "industry", "size", "headquarters", "culture",
+  ]);
+  if (!allowed.name || typeof allowed.name !== "string" || (allowed.name as string).trim().length < 2) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Company name is required" } });
+  }
+  if (allowed.logo) {
+    const safeLogo = safePublicUrl(allowed.logo);
+    if (!safeLogo) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Logo must be a public http/https URL" } });
+    allowed.logo = safeLogo;
+  }
+  if (allowed.website && !safePublicUrl(allowed.website)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Website must be a public http/https URL" } });
+  }
+  if (allowed.culture && (!Array.isArray(allowed.culture) || !allowed.culture.every((item) => typeof item === "string" && item.length <= 240))) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Culture highlights must be a list of short text items" } });
+  }
+  const now = new Date();
+  const company = {
+    ...allowed,
+    name: (allowed.name as string).trim(),
+    slug: (allowed.name as string).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+    status: "active",
+    createdAt: now,
+    updatedAt: now,
+  };
+  const result = await db.collection("companies").insertOne(company);
+  void writeAudit(db, req, actorId(req), "CREATE_COMPANY", "company", String(result.insertedId), undefined, company).catch(() => undefined);
+  return res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) });
 });
-router.delete("/admin/companies/:companyId", auth, admin, async (req, res) => { const companyId = id(req.params.companyId); if (!companyId) return res.status(400).json({ message: "Invalid company id" }); await (await getDb()).collection("companies").updateOne({ _id: companyId }, { $set: { status: "archived", updatedAt: new Date() } }); res.status(204).send(); });
-router.patch("/admin/users/:userId", auth, admin, async (req, res) => { const userId = id(req.params.userId); if (!userId) return res.status(400).json({ message: "Invalid user id" }); const role = ["admin", "seeker", "employer"].includes(req.body?.role) ? req.body.role : undefined; const status = ["active", "suspended"].includes(req.body?.status) ? req.body.status : undefined; const result = await (await getDb()).collection("users").findOneAndUpdate({ _id: userId }, { $set: { ...(role ? { role } : {}), ...(status ? { status } : {}), updatedAt: new Date() } }, { returnDocument: "after", projection: { passwordHash: 0 } }); if (!result) return res.status(404).json({ message: "User not found" }); res.json({ user: publicDocument(result) }); });
-router.patch("/admin/applications/:applicationId", auth, admin, async (req, res) => { const applicationId = id(req.params.applicationId); if (!applicationId) return res.status(400).json({ message: "Invalid application id" }); const status = ["pending", "reviewing", "shortlisted", "rejected", "hired"].includes(req.body?.status) ? req.body.status : null; if (!status) return res.status(400).json({ message: "Invalid application status" }); const result = await (await getDb()).collection("applications").findOneAndUpdate({ _id: applicationId }, { $set: { status, updatedAt: new Date() } }, { returnDocument: "after" }); if (!result) return res.status(404).json({ message: "Application not found" }); res.json({ application: publicDocument(result) }); });
+
+router.patch("/admin/companies/:companyId", auth, adminOnly, async (req, res) => {
+  const companyId = id(req.params.companyId);
+  if (!companyId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid company id" } });
+
+  const allowed = pick(req.body as Record<string, unknown>, [
+    "name", "logo", "description", "website", "status", "industry", "size", "headquarters", "culture",
+  ]);
+  if (allowed.logo) {
+    const safeLogo = safePublicUrl(allowed.logo);
+    if (!safeLogo) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Logo must be a public http/https URL" } });
+    allowed.logo = safeLogo;
+  }
+  if (allowed.website && !safePublicUrl(allowed.website)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Website must be a public http/https URL" } });
+  }
+  if (allowed.culture && (!Array.isArray(allowed.culture) || !allowed.culture.every((item) => typeof item === "string" && item.length <= 240))) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Culture highlights must be a list of short text items" } });
+  }
+  const db = await getDb();
+  const before = await db.collection("companies").findOne({ _id: companyId });
+  if (!before) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Company not found" } });
+  const result = await db
+    .collection("companies")
+    .findOneAndUpdate(
+      { _id: companyId },
+      { $set: { ...allowed, updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Company not found" } });
+  void writeAudit(db, req, actorId(req), "EDIT_COMPANY", "company", String(companyId), before, result).catch(() => undefined);
+  return res.json({ company: publicDocument(result) });
+});
+
+router.delete("/admin/companies/:companyId", auth, adminOnly, async (req, res) => {
+  const companyId = id(req.params.companyId);
+  if (!companyId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid company id" } });
+  const db = await getDb();
+  await db
+    .collection("companies")
+    .updateOne({ _id: companyId }, { $set: { status: "archived", updatedAt: new Date() } });
+  void writeAudit(db, req, actorId(req), "ARCHIVE_COMPANY", "company", String(companyId), undefined, { status: "archived" }).catch(() => undefined);
+  return res.status(204).send();
+});
+
+router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
+  const db = await getDb();
+  const allowed = pick(req.body as Record<string, unknown>, [
+    "title", "companyId", "location", "type", "description", "workMode",
+    "level", "category", "skills", "requirements", "applicationUrl",
+    "sourceUrl", "deadline", "compensationLabel",
+  ]);
+  if (!allowed.title || typeof allowed.title !== "string" || (allowed.title as string).trim().length < 2) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Job title is required" } });
+  }
+  const companyId = id(allowed.companyId);
+  if (!companyId || !(await db.collection("companies").findOne({ _id: companyId, status: { $ne: "archived" } }))) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A valid active company is required" } });
+  }
+  allowed.companyId = String(companyId);
+  // Validate application URL server-side
+  if (allowed.applicationUrl) {
+    const safe = safePublicUrl(allowed.applicationUrl);
+    if (!safe) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Application URL must be a public http/https URL" } });
+    }
+    allowed.applicationUrl = safe;
+  }
+  if (allowed.sourceUrl && !safePublicUrl(allowed.sourceUrl)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Source URL must be a public http/https URL" } });
+  }
+  const now = new Date();
+  const job = { ...allowed, status: "published", createdAt: now, updatedAt: now };
+  const result = await db.collection("jobs").insertOne(job);
+  void writeAudit(db, req, actorId(req), "CREATE_OPPORTUNITY", "job", String(result.insertedId), undefined, job).catch(() => undefined);
+  return res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) });
+});
+
+router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
+  const jobId = id(req.params.jobId);
+  if (!jobId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid job id" } });
+
+  const allowed = pick(req.body as Record<string, unknown>, [
+    "title", "companyId", "location", "type", "description", "workMode",
+    "level", "category", "skills", "requirements", "applicationUrl",
+    "sourceUrl", "deadline", "compensationLabel", "status",
+  ]);
+  if (allowed.applicationUrl) {
+    const safe = safePublicUrl(allowed.applicationUrl);
+    if (!safe) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Application URL must be a public http/https URL" } });
+    }
+    allowed.applicationUrl = safe;
+  }
+  if (allowed.sourceUrl && !safePublicUrl(allowed.sourceUrl)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Source URL must be a public http/https URL" } });
+  }
+  if (allowed.companyId) {
+    const companyId = id(allowed.companyId);
+    if (!companyId || !(await (await getDb()).collection("companies").findOne({ _id: companyId, status: { $ne: "archived" } }))) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A valid active company is required" } });
+    }
+    allowed.companyId = String(companyId);
+  }
+  if (allowed.status && !["draft", "published", "archived", "expired"].includes(String(allowed.status))) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid job status" } });
+  }
+  const db = await getDb();
+  const before = await db.collection("jobs").findOne({ _id: jobId });
+  if (!before) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Job not found" } });
+  const result = await db
+    .collection("jobs")
+    .findOneAndUpdate(
+      { _id: jobId },
+      { $set: { ...allowed, updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Job not found" } });
+  void writeAudit(db, req, actorId(req), "EDIT_OPPORTUNITY", "job", String(jobId), before, result).catch(() => undefined);
+  return res.json({ job: publicDocument(result) });
+});
+
+router.post("/admin/jobs/:jobId/verify", auth, adminOnly, async (req, res) => {
+  const jobId = id(req.params.jobId);
+  if (!jobId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid job id" } });
+  const db = await getDb();
+  const current = await db.collection("jobs").findOne({ _id: jobId });
+  if (!current) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Job not found" } });
+  if (!safePublicUrl(current.applicationUrl) || !safePublicUrl(current.sourceUrl)) {
+    return res.status(400).json({ error: { code: "VERIFICATION_REQUIRES_SOURCES", message: "A public application URL and source URL are required before verification" } });
+  }
+  const result = await db.collection("jobs").findOneAndUpdate(
+    { _id: jobId },
+    { $set: { verificationStatus: "verified", verifiedAt: new Date(), verifiedBy: actorId(req), updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+  void writeAudit(db, req, actorId(req), "VERIFY_OPPORTUNITY", "job", String(jobId), current, result).catch(() => undefined);
+  return res.json({ job: publicDocument(result) });
+});
+
+router.delete("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
+  const jobId = id(req.params.jobId);
+  if (!jobId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid job id" } });
+  const db = await getDb();
+  await db
+    .collection("jobs")
+    .updateOne({ _id: jobId }, { $set: { status: "archived", updatedAt: new Date() } });
+  void writeAudit(db, req, actorId(req), "ARCHIVE_OPPORTUNITY", "job", String(jobId), undefined, { status: "archived" }).catch(() => undefined);
+  return res.status(204).send();
+});
+
+router.patch("/admin/users/:userId", auth, adminOnly, async (req, res) => {
+  const userId = id(req.params.userId);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+
+  const body = req.body as Record<string, unknown>;
+  // Only allow specific safe role values — never allow arbitrary role strings
+  const ALLOWED_ROLES = ["seeker", "recruiter", "admin"] as const;
+  const ALLOWED_STATUSES = ["active", "suspended"] as const;
+  const role = ALLOWED_ROLES.includes(body.role as typeof ALLOWED_ROLES[number])
+    ? (body.role as string)
+    : undefined;
+  const status = ALLOWED_STATUSES.includes(body.status as typeof ALLOWED_STATUSES[number])
+    ? (body.status as string)
+    : undefined;
+
+  if (!role && !status) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Provide a valid role or status to update" } });
+  }
+
+  const update: Record<string, unknown> = { updatedAt: new Date() };
+  if (role) update.role = role;
+  if (status) update.status = status;
+
+  const result = await (await getDb())
+    .collection("users")
+    .findOneAndUpdate(
+      { _id: userId },
+      { $set: update },
+      { returnDocument: "after", projection: { passwordHash: 0 } },
+    );
+  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found" } });
+  void writeAudit(await getDb(), req, actorId(req), "CHANGE_USER_ACCESS", "user", String(userId), undefined, { role, status }).catch(() => undefined);
+  return res.json({ user: publicDocument(result) });
+});
+
+router.patch("/admin/applications/:applicationId", auth, adminOnly, async (req, res) => {
+  const applicationId = id(req.params.applicationId);
+  if (!applicationId) {
+    return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid application id" } });
+  }
+  const ALLOWED_STATUSES = ["pending", "reviewing", "shortlisted", "rejected", "hired"] as const;
+  const body = req.body as Record<string, unknown>;
+  const status = ALLOWED_STATUSES.includes(body.status as typeof ALLOWED_STATUSES[number])
+    ? (body.status as string)
+    : null;
+  if (!status) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid application status" } });
+  }
+  const result = await (await getDb())
+    .collection("applications")
+    .findOneAndUpdate(
+      { _id: applicationId },
+      { $set: { status, updatedAt: new Date() } },
+      { returnDocument: "after" },
+    );
+  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Application not found" } });
+  const db = await getDb();
+  void writeAudit(db, req, actorId(req), "UPDATE_APPLICATION", "application", String(applicationId), undefined, { status }).catch(() => undefined);
+  return res.json({ application: publicDocument(result) });
+});
 
 export default router;

@@ -10,6 +10,7 @@ out-tsc
 
 # dependencies
 node_modules
+.test-dist
 
 # IDEs and editors
 /.idea
@@ -40,6 +41,11 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
+
+# Environment variables — never commit secrets
+.env
+.env.local
+.env.*.local
 
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md

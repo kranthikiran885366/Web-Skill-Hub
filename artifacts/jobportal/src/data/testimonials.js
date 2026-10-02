@@ -16,7 +16,7 @@ export const testimonials = [
     avatar: "02",
     color: "bg-indigo-600",
     quote:
-      "Review the details supplied for a role. Missing eligibility, salary and dates should be marked as not specified.",
+      "Review the details supplied for a role. Missing eligibility, salary and dates are clearly marked as not specified.",
     rating: 0,
   },
   {
@@ -36,7 +36,7 @@ export const testimonials = [
     avatar: "04",
     color: "bg-rose-600",
     quote:
-      "When a verified application link is available, continue on the employer's original page.",
+      "When a verified application link is available, continue on the employer's original page. LaunchGrid does not process applications.",
     rating: 0,
   },
   {
@@ -46,17 +46,17 @@ export const testimonials = [
     avatar: "05",
     color: "bg-purple-600",
     quote:
-      "Save opportunities you want to review later. LaunchGrid does not track applications.",
+      "Save opportunities you want to review later. Your shortlist is private and only visible to you.",
     rating: 0,
   },
   {
     id: "t6",
-    name: "Know what's a demo",
-    role: "Check listing status",
+    name: "Source",
+    role: "Know where it came from",
     avatar: "06",
     color: "bg-amber-600",
     quote:
-      "Sample listings are illustrative and unverified. No direct application URLs are configured in this demo.",
+      "Every listing shows its source URL and verification status so you can check the original before applying.",
     rating: 0,
   },
 ];

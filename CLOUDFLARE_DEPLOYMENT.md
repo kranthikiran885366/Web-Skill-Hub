@@ -1,0 +1,36 @@
+# Cloudflare Pages Deployment
+
+The frontend can be deployed to Cloudflare Pages as a static site. The current API is an Express 5 server using the MongoDB Node.js driver; it is not a Cloudflare Pages Function and must run on a Node-capable host unless the API is migrated to a Worker-compatible architecture.
+
+## Pages configuration
+
+- Repository root: `/`
+- Install command: `corepack pnpm install --frozen-lockfile`
+- Build command: `corepack pnpm --filter @workspace/jobportal build`
+- Build output directory: `artifacts/jobportal/dist/public`
+
+Set these Pages build environment variables for both Production and Preview:
+
+- `PORT=3000` (required by the Vite config during build)
+- `BASE_PATH=/`
+- `VITE_API_URL=https://<your-api-host>/api`
+
+`VITE_API_URL` is embedded in the frontend at build time. It must point to the deployed API, not `localhost` or `/api` on the Pages domain.
+
+## API host configuration
+
+Deploy `artifacts/api-server` to a Node.js service. From the repository root, build with:
+
+```sh
+corepack pnpm --filter @workspace/api-server build
+```
+
+Start the service from `artifacts/api-server` with:
+
+```sh
+node --enable-source-maps ./dist/index.mjs
+```
+
+Configure the API host with `PORT`, `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `FRONTEND_URL`, `API_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` as applicable. Set `FRONTEND_URL` to the deployed Pages origin and `API_PUBLIC_URL` to the public API origin. The Google OAuth redirect URI must match `${API_PUBLIC_URL}/api/auth/google/callback` in Google Cloud Console.
+
+Store secrets only in the hosting provider's environment settings. Do not commit `.env`.

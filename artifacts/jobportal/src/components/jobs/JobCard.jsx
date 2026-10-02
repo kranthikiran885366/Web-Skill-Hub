@@ -2,14 +2,15 @@ import { Link } from "wouter";
 import { MapPin, Clock, IndianRupee, Bookmark, BookmarkCheck, ExternalLink, BriefcaseBusiness, Hourglass } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/utils/helpers.js";
-import { companies } from "@/data/companies.js";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
+import { useCompanies } from "@/hooks/useCompanies.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useSavedJobs } from "@/hooks/useJobsData.js";
 import { useToast } from "@/hooks/use-toast";
 
 export default function JobCard({ job, compact = false }) {
   const { user } = useAuth();
+  const companies = useCompanies();
   const { isSaved, toggle } = useSavedJobs(user?.id);
   const { toast } = useToast();
   const company = companies.find((c) => c.id === job.companyId);
@@ -72,7 +73,7 @@ export default function JobCard({ job, compact = false }) {
             )}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              {job.skills.slice(0, compact ? 3 : 5).map((s) => (
+                  {(Array.isArray(job.skills) ? job.skills : []).slice(0, compact ? 3 : 5).map((s) => (
                 <Badge key={s} variant="secondary" className="text-xs font-normal">
                   {s}
                 </Badge>

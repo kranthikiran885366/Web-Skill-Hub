@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SlidersHorizontal, BookOpen } from "lucide-react";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 const defaultFilters = {
   locations: [],
@@ -31,6 +32,8 @@ export default function Jobs() {
   const initialCategory = params.get("category");
 
   const allJobs = useJobs();
+  const { pageHeaders } = useSiteContent();
+  const heading = pageHeaders["/jobs"] || {};
   const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState({
     ...defaultFilters,
@@ -67,9 +70,9 @@ export default function Jobs() {
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-8">
-          <h1 className="text-2xl md:text-3xl font-bold">Explore opportunities</h1>
+          <h1 className="text-2xl md:text-3xl font-bold">{heading.title || "Explore opportunities"}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {results.length.toLocaleString("en-IN")} illustrative opportunities matching your search
+            {heading.subtitle || `${results.length.toLocaleString("en-IN")} opportunities matching your search`}
           </p>
           <div className="mt-5">
             <SearchBar initialQuery={query} initialLocation={filters.locations[0] || "all"} variant="page" />

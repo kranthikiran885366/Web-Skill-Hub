@@ -5,12 +5,15 @@ import { Input } from "@/components/ui/input";
 import { CheckCircle2, Mail } from "lucide-react";
 import FieldError from "./FieldError.jsx";
 
+const API_URL = import.meta.env.VITE_API_URL || "/api";
+
 export default function NewsletterForm({ variant = "default" }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     const parsed = newsletterSchema.safeParse({ email });
@@ -18,24 +21,32 @@ export default function NewsletterForm({ variant = "default" }) {
       setError(parsed.error.issues[0].message);
       return;
     }
+    setLoading(true);
     try {
-      const list = JSON.parse(window.localStorage.getItem("jobportal:newsletter") || "[]");
-      if (!list.includes(email.toLowerCase())) {
-        list.push(email.toLowerCase());
-        window.localStorage.setItem("jobportal:newsletter", JSON.stringify(list));
+      const res = await fetch(`${API_URL}/newsletter/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), source: "website" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error?.message || "Subscription failed. Please try again.");
+        return;
       }
+      setDone(true);
+      setEmail("");
     } catch {
-      /* ignore */
+      setError("Network error. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
     }
-    setDone(true);
-    setEmail("");
   }
 
   if (done) {
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 flex items-center gap-2 text-sm text-emerald-800">
         <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-        <span>Subscription saved in this browser. Email delivery is not configured in this demo.</span>
+        <span>You're subscribed. We'll send you new opportunities weekly.</span>
       </div>
     );
   }
@@ -50,16 +61,14 @@ export default function NewsletterForm({ variant = "default" }) {
               type="email"
               placeholder="you@example.com"
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (error) setError("");
-              }}
+              onChange={(e) => { setEmail(e.target.value); if (error) setError(""); }}
               aria-invalid={error ? "true" : undefined}
               className="pl-9"
+              disabled={loading}
             />
           </div>
-          <Button type="submit" className="bg-primary text-primary-foreground hover:opacity-90">
-            Subscribe
+          <Button type="submit" disabled={loading} className="bg-primary text-primary-foreground hover:opacity-90">
+            {loading ? "..." : "Subscribe"}
           </Button>
         </div>
         <FieldError message={error} />
@@ -74,15 +83,13 @@ export default function NewsletterForm({ variant = "default" }) {
           type="email"
           placeholder="Email for opportunity updates · you@example.com"
           value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (error) setError("");
-          }}
+          onChange={(e) => { setEmail(e.target.value); if (error) setError(""); }}
           aria-invalid={error ? "true" : undefined}
           className="flex-1"
+          disabled={loading}
         />
-        <Button type="submit" className="bg-primary text-primary-foreground hover:opacity-90 px-6">
-          Subscribe
+        <Button type="submit" disabled={loading} className="bg-primary text-primary-foreground hover:opacity-90 px-6">
+          {loading ? "Subscribing..." : "Subscribe"}
         </Button>
       </div>
       <FieldError message={error} />

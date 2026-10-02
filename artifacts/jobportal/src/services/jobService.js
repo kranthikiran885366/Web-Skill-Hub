@@ -2,17 +2,34 @@ import { seedJobs } from "@/data/jobs.js";
 import { read, write } from "./storage.js";
 
 const KEY_USER_JOBS = "jobs:user";
+const API_URL = import.meta.env.VITE_API_URL || "/api";
+const allowDemoData = import.meta.env.VITE_ALLOW_DEMO_DATA === "true";
 
 function getUserJobs() {
   return read(KEY_USER_JOBS, []);
 }
 
 export function listJobs() {
-  return [...getUserJobs(), ...seedJobs];
+  return allowDemoData ? [...getUserJobs(), ...seedJobs] : [];
 }
 
-export function getJob(id) {
-  return listJobs().find((j) => j.id === id) || null;
+export async function loadJobs() {
+  try {
+    const response = await fetch(`${API_URL}/jobs`);
+    if (response.ok) {
+      const { jobs } = await response.json();
+      if (Array.isArray(jobs) && jobs.length) return jobs;
+    }
+  } catch {
+    // Fall through to local fallback
+  }
+  // In production never fall back to seed data — return empty array
+  if (!allowDemoData) return [];
+  return listJobs();
+}
+
+export function getJob(id, jobs = listJobs()) {
+  return jobs.find((j) => j.id === id) || null;
 }
 
 export function createJob(job) {
@@ -35,10 +52,10 @@ export function searchJobs(jobs, query) {
   if (!query) return jobs;
   const q = query.toLowerCase().trim();
   return jobs.filter((j) =>
-    j.title.toLowerCase().includes(q) ||
-    j.company.toLowerCase().includes(q) ||
-    j.skills.some((s) => s.toLowerCase().includes(q)) ||
-    j.location.toLowerCase().includes(q)
+    String(j.title || "").toLowerCase().includes(q) ||
+    String(j.company || "").toLowerCase().includes(q) ||
+    (Array.isArray(j.skills) && j.skills.some((s) => String(s).toLowerCase().includes(q))) ||
+    String(j.location || "").toLowerCase().includes(q)
   );
 }
 

@@ -4,12 +4,13 @@ import PageShell from "@/components/layout/PageShell.jsx";
 import PageHeader from "@/components/common/PageHeader.jsx";
 import { Input } from "@/components/ui/input";
 import { Search, MessageSquare } from "lucide-react";
-import { generalFaqs } from "@/data/faqs.js";
 import { Button } from "@/components/ui/button";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function Faq() {
   const [q, setQ] = useState("");
-  const filtered = generalFaqs.filter(
+  const { faqs } = useSiteContent();
+  const filtered = faqs.filter(
     (f) => f.q.toLowerCase().includes(q.toLowerCase()) || f.a.toLowerCase().includes(q.toLowerCase())
   );
 

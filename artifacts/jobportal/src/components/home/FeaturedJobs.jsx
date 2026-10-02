@@ -3,9 +3,12 @@ import JobCard from "@/components/jobs/JobCard.jsx";
 import { useJobs } from "@/hooks/useJobsData.js";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function FeaturedJobs() {
   const jobs = useJobs();
+  const { home } = useSiteContent();
+  const content = home.featured;
   const featured = jobs.slice(0, 6);
 
   return (
@@ -13,13 +16,13 @@ export default function FeaturedJobs() {
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="flex items-end justify-between flex-wrap gap-4">
           <div className="max-w-xl">
-            <p className="text-sm font-semibold text-primary uppercase tracking-wide">Explore what’s next</p>
-            <h2 className="mt-3 text-3xl md:text-4xl font-bold">Opportunity highlights</h2>
-            <p className="mt-2 text-muted-foreground">Illustrative roles across jobs, internships and graduate programs.</p>
+            <p className="text-sm font-semibold text-primary uppercase tracking-wide">{content.eyebrow}</p>
+            <h2 className="mt-3 text-3xl md:text-4xl font-bold">{content.title}</h2>
+            <p className="mt-2 text-muted-foreground">{content.description}</p>
           </div>
           <Link href="/jobs">
             <Button variant="outline" className="gap-2">
-              View all opportunities <ArrowRight className="h-4 w-4" />
+              {content.buttonLabel} <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
         </div>

@@ -8,19 +8,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { createJob } from "@/services/jobService.js";
 import { useToast } from "@/hooks/use-toast";
-import { locations } from "@/data/locations.js";
-import { categories } from "@/data/categories.js";
-import { companies } from "@/data/companies.js";
 import { CheckCircle2 } from "lucide-react";
 import FieldError from "@/components/common/FieldError.jsx";
 import { opportunitySchema } from "@/utils/validation.js";
+import { useSiteContent } from "@/services/siteContentService.js";
+
+const API_URL = import.meta.env.VITE_API_URL || "/api";
 
 export default function PostJob() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { locations, categories, pageHeaders } = useSiteContent();
+  const pageCopy = pageHeaders["/post-opportunity"] || {};
 
   const {
     register,
@@ -68,7 +69,7 @@ export default function PostJob() {
     );
   }
 
-  if (user.role !== "recruiter") {
+  if (user.role !== "recruiter" && user.role !== "admin") {
     return (
       <PageShell>
         <div className="mx-auto max-w-md px-4 py-24 text-center">
@@ -82,51 +83,55 @@ export default function PostJob() {
 
   const w = watch();
 
-  function onSubmit(form) {
-    const newJob = createJob({
-      title: form.title,
-      company: form.company,
-      companyId: form.companyId || form.company.toLowerCase().replace(/\s+/g, "-"),
-      location: form.location,
-      workMode: form.workMode,
-      type: form.type,
-      level: form.level,
-      category: form.category,
-      experience: Number(form.durationMin) || Number(form.durationMax)
-        ? { min: Number(form.durationMin), max: Number(form.durationMax) }
-        : null,
-      salary: { min: Number(form.priceMin), max: Number(form.priceMax), currency: "INR" },
-      compensationLabel: form.priceMin || form.priceMax
-        ? `₹${Number(form.priceMin).toLocaleString("en-IN")}–₹${Number(form.priceMax).toLocaleString("en-IN")} per year`
-        : "Not specified",
-      skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
-      description: form.description,
-      requirements: form.requirements.split("\n").map((r) => r.trim()).filter(Boolean),
-      applicationUrl: form.applicationUrl.trim(),
-      sourceUrl: form.sourceUrl.trim() || null,
-      deadline: form.deadline || null,
-      verificationStatus: "unverified",
-      postedBy: user.id,
-    });
-    toast({ title: "Opportunity saved", description: "This demo saves listings in this browser only; it does not publish them to a shared site." });
-    setLocation(`/jobs/${newJob.id}`);
+  async function onSubmit(form) {
+    const token = sessionStorage.getItem("jobportal:token") || "";
+    try {
+      const res = await fetch(`${API_URL}/admin/jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          title: form.title,
+          companyId: form.companyId || undefined,
+          location: form.location,
+          workMode: form.workMode,
+          type: form.type,
+          level: form.level,
+          category: form.category,
+          skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
+          description: form.description,
+          requirements: form.requirements.split("\n").map((r) => r.trim()).filter(Boolean),
+          applicationUrl: form.applicationUrl.trim(),
+          sourceUrl: form.sourceUrl.trim() || undefined,
+          deadline: form.deadline || undefined,
+          compensationLabel: form.priceMin || form.priceMax
+            ? `₹${Number(form.priceMin).toLocaleString("en-IN")}–₹${Number(form.priceMax).toLocaleString("en-IN")} per year`
+            : "Not specified",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error?.message || "Failed to post opportunity.";
+        toast({ title: "Couldn't post opportunity", description: msg, variant: "destructive" });
+        return;
+      }
+      toast({ title: "Opportunity posted", description: "It is now live on LaunchGrid." });
+      setLocation(`/jobs/${data.job?.id}`);
+    } catch {
+      toast({ title: "Network error", description: "Check your connection and try again.", variant: "destructive" });
+    }
   }
 
   function onInvalid() {
-    toast({
-      title: "Please fix the highlighted fields",
-      description: "We've highlighted what needs your attention.",
-      variant: "destructive",
-    });
+    toast({ title: "Please fix the highlighted fields", description: "We've highlighted what needs your attention.", variant: "destructive" });
   }
 
   return (
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-3xl px-4 md:px-8 py-10">
-          <h1 className="text-3xl font-bold">Post an opportunity</h1>
-          <p className="mt-2 text-muted-foreground">Add clear role details, eligibility and the employer’s official application link.</p>
-          <p className="mt-2 text-xs text-muted-foreground">Demo form: listings are saved in this browser and are not published to a shared database.</p>
+          <h1 className="text-3xl font-bold">{pageCopy.title || "Post an opportunity"}</h1>
+          <p className="mt-2 text-muted-foreground">{pageCopy.subtitle || "Add clear role details, eligibility and the employer's official application link."}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Opportunities require admin review before going live.</p>
         </div>
       </div>
 
@@ -138,18 +143,6 @@ export default function PostJob() {
             </Field>
             <Field label="Company or organization" required error={errors.company?.message}>
               <Input placeholder="Employer name" aria-invalid={errors.company ? "true" : undefined} {...register("company")} />
-            </Field>
-            <Field label="Choose listed company">
-              <Select value={w.companyId} onValueChange={(v) => {
-                const c = companies.find((x) => x.id === v);
-                setValue("companyId", v);
-                if (c) setValue("company", c.name, { shouldValidate: true });
-              }}>
-                <SelectTrigger><SelectValue placeholder="Optional" /></SelectTrigger>
-                <SelectContent>
-                  {companies.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
             </Field>
           </div>
         </Section>
@@ -256,7 +249,7 @@ export default function PostJob() {
             <CheckCircle2 className="h-4 w-4 text-primary" /> Direct employer application link required
           </p>
           <Button type="submit" size="lg" disabled={isSubmitting} className="bg-primary text-primary-foreground hover:opacity-90 px-8">
-            {isSubmitting ? "Saving..." : "Save opportunity"}
+            {isSubmitting ? "Posting..." : "Post opportunity"}
           </Button>
         </div>
       </form>

@@ -9,10 +9,15 @@ import { Label } from "@/components/ui/label";
 import Logo from "@/components/common/Logo.jsx";
 import FieldError from "@/components/common/FieldError.jsx";
 import { forgotPasswordSchema } from "@/utils/validation.js";
+import { forgotPassword } from "@/services/authService.js";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mail } from "lucide-react";
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function ForgotPassword() {
+  const { pageHeaders } = useSiteContent();
+  const pageCopy = pageHeaders["/forgot-password"] || {};
   const [sent, setSent] = useState(false);
+  const [apiError, setApiError] = useState("");
   const {
     register,
     handleSubmit,
@@ -24,8 +29,14 @@ export default function ForgotPassword() {
     defaultValues: { email: "" },
   });
 
-  function onSubmit() {
-    setSent(true);
+  async function onSubmit(values) {
+    setApiError("");
+    try {
+      await forgotPassword(values.email);
+      setSent(true);
+    } catch (err) {
+      setApiError(err.message || "Something went wrong. Please try again.");
+    }
   }
 
   return (
@@ -33,7 +44,7 @@ export default function ForgotPassword() {
       <div className="min-h-[calc(100vh-68px)] flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <Logo size="md" />
-          <h1 className="mt-8 text-3xl font-bold">{sent ? "Check your email" : "Reset your password"}</h1>
+          <h1 className="mt-8 text-3xl font-bold">{sent ? "Check your email" : pageCopy.title || "Reset your password"}</h1>
           {sent ? (
             <>
               <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
@@ -56,7 +67,7 @@ export default function ForgotPassword() {
             </>
           ) : (
             <>
-              <p className="mt-2 text-muted-foreground text-sm">Enter the email tied to your account and we'll send you a link to reset your password.</p>
+              <p className="mt-2 text-muted-foreground text-sm">{pageCopy.subtitle || "Enter the email tied to your account and we'll send you a link to reset your password."}</p>
               <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-4">
                 <div>
                   <Label htmlFor="email">Email</Label>
@@ -74,6 +85,7 @@ export default function ForgotPassword() {
                   </div>
                   <FieldError message={errors.email?.message} />
                 </div>
+                {apiError && <p role="alert" className="text-sm text-destructive">{apiError}</p>}
                 <Button type="submit" disabled={isSubmitting} className="w-full bg-primary text-primary-foreground hover:opacity-90 gap-2">
                   Send reset link <ArrowRight className="h-4 w-4" />
                 </Button>

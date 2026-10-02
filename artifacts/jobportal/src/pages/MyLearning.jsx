@@ -3,16 +3,17 @@ import PageShell from "@/components/layout/PageShell.jsx";
 import PageHeader from "@/components/common/PageHeader.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useApplications, useJobs } from "@/hooks/useJobsData.js";
+import { useCompanies } from "@/hooks/useCompanies.js";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
-import { companies } from "@/data/companies.js";
 import { getProgress, getOverallProgress } from "@/services/progressService.js";
 import { GraduationCap, Play, BookOpen, Clock, TrendingUp, Award } from "lucide-react";
 
 export default function MyLearning() {
   const { user } = useAuth();
   const allJobs = useJobs();
+  const companies = useCompanies();
   const { apps } = useApplications(user?.id);
   const courses = apps.map((a) => allJobs.find((j) => j.id === a.jobId)).filter(Boolean);
 

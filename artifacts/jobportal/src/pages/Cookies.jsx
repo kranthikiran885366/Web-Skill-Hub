@@ -1,23 +1,23 @@
 import PageShell from "@/components/layout/PageShell.jsx";
 import PageHeader from "@/components/common/PageHeader.jsx";
-
-const cookies = [
-  { name: "Saved opportunities", purpose: "This demo stores saved-list identifiers in the current browser.", duration: "Until browser data is cleared", type: "Browser storage" },
-];
+import { useSiteContent } from "@/services/siteContentService.js";
 
 export default function Cookies() {
+  const { legal } = useSiteContent();
+  const content = legal.cookies;
+
   return (
     <PageShell>
       <PageHeader
         eyebrow="Legal"
         title="Cookies and browser storage"
-        subtitle="The complete production cookie inventory has not been provided. This demo stores saved opportunities in browser storage."
+        subtitle={content.intro}
       />
       <article className="mx-auto max-w-3xl px-4 md:px-8 py-12 space-y-8">
         <section>
           <h2 className="text-lg font-bold">What is a cookie?</h2>
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            Cookies and browser storage are different mechanisms for keeping information in your browser. This demo's saved-opportunity list uses browser storage, not a configured email or marketing service.
+            {content.sections[0]?.body}
           </p>
         </section>
         <section>
@@ -33,7 +33,7 @@ export default function Cookies() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border bg-card">
-                {cookies.map((c) => (
+                {content.inventory.map((c) => (
                   <tr key={c.name}>
                     <td className="px-4 py-3 font-mono text-xs">{c.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.purpose}</td>
@@ -45,18 +45,7 @@ export default function Cookies() {
             </table>
           </div>
         </section>
-        <section>
-          <h2 className="text-lg font-bold">Managing cookies</h2>
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            You can clear browser storage in your browser settings. A production cookie and storage inventory should be reviewed and documented before launch.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-lg font-bold">Questions?</h2>
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            A privacy contact address has not been provided. Add a verified contact before launch.
-          </p>
-        </section>
+        {content.sections.slice(1).map((section) => <section key={section.title}><h2 className="text-lg font-bold">{section.title}</h2><p className="mt-2 text-sm text-muted-foreground leading-relaxed">{section.body}</p></section>)}
       </article>
     </PageShell>
   );
