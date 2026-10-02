@@ -19,8 +19,8 @@ const defaultFilters = {
   categories: [],
   companies: [],
   duration: [0, 24],
-  priceMax: 30000,
-  freeOnly: false,
+  salaryMax: 3000000,
+  salarySpecifiedOnly: false,
 };
 
 export default function Jobs() {
@@ -67,9 +67,9 @@ export default function Jobs() {
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-8">
-          <h1 className="text-2xl md:text-3xl font-bold">All courses</h1>
+          <h1 className="text-2xl md:text-3xl font-bold">Explore opportunities</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {results.length.toLocaleString("en-IN")} courses matching your search
+            {results.length.toLocaleString("en-IN")} illustrative opportunities matching your search
           </p>
           <div className="mt-5">
             <SearchBar initialQuery={query} initialLocation={filters.locations[0] || "all"} variant="page" />
@@ -110,10 +110,9 @@ export default function Jobs() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="recent">Recently launched</SelectItem>
-                    <SelectItem value="popular">Most enrolled</SelectItem>
-                    <SelectItem value="price_low">Lowest price</SelectItem>
-                    <SelectItem value="price_high">Highest price</SelectItem>
+                    <SelectItem value="recent">Recently posted</SelectItem>
+                    <SelectItem value="deadline">Closing soon</SelectItem>
+                    <SelectItem value="salary_high">Salary: highest first</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -124,8 +123,8 @@ export default function Jobs() {
                 <div className="mx-auto h-12 w-12 rounded-full bg-muted grid place-items-center">
                   <BookOpen className="h-6 w-6 text-muted-foreground" />
                 </div>
-                <h3 className="mt-4 font-semibold">No courses match your filters</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Try clearing some filters or broadening your search.</p>
+                <h3 className="mt-4 font-semibold">No opportunities match your filters</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Try clearing a filter or broadening your search.</p>
                 <Button onClick={reset} variant="outline" className="mt-4">Clear filters</Button>
               </div>
             ) : (

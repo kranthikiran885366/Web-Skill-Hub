@@ -5,22 +5,22 @@ import NewsletterForm from "@/components/common/NewsletterForm.jsx";
 
 const sections = [
   {
-    title: "For Learners",
+    title: "Explore",
     links: [
-      { label: "Browse Courses", href: "/courses" },
-      { label: "Browse Providers", href: "/providers" },
-      { label: "My Learning", href: "/my-learning" },
-      { label: "Wishlist", href: "/wishlist" },
-      { label: "Pricing", href: "/pricing" },
+      { label: "Jobs & Internships", href: "/jobs" },
+      { label: "Companies", href: "/companies" },
+      { label: "Saved Opportunities", href: "/wishlist" },
+      { label: "Career Areas", href: "/jobs" },
+      { label: "For Employers", href: "/employers" },
     ],
   },
   {
-    title: "For Instructors",
+    title: "For Employers",
     links: [
-      { label: "Create a Course", href: "/create-course" },
-      { label: "Instructor Dashboard", href: "/dashboard" },
-      { label: "Become a Partner", href: "/about" },
-      { label: "Provider Listings", href: "/providers" },
+      { label: "Post an Opportunity", href: "/post-opportunity" },
+      { label: "Employer Dashboard", href: "/dashboard" },
+      { label: "About LaunchGrid", href: "/about" },
+      { label: "Company Listings", href: "/companies" },
     ],
   },
   {
@@ -51,17 +51,17 @@ export default function Footer() {
           <div>
             <Logo size="lg" />
             <p className="mt-5 text-sm text-muted-foreground leading-relaxed max-w-sm">
-              India's modern learning platform — connecting ambitious learners with courses that move careers forward.
+              Find jobs, internships and early-career opportunities. Review the details, then apply directly with the employer.
             </p>
             <div className="mt-5 space-y-2 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <MapPin className="h-4 w-4" /> Koramangala, Bangalore, India
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="h-4 w-4" /> hello@connect2code.in
+                <Mail className="h-4 w-4" /> Contact details not configured
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-4 w-4" /> +91 80 4000 1234
+                <Phone className="h-4 w-4" /> Phone support not available
               </div>
             </div>
             <div className="mt-5 flex items-center gap-2">
@@ -85,9 +85,9 @@ export default function Footer() {
 
           <div>
             <div className="rounded-2xl border border-border bg-card p-5 md:p-6 mb-8">
-              <h4 className="text-base font-semibold">Get the weekly Connect2Code drop</h4>
+              <h4 className="text-base font-semibold">Get new opportunities in your inbox</h4>
               <p className="mt-1 text-sm text-muted-foreground">
-                The 5 best new courses, hand-picked. No spam, unsubscribe in one click.
+                Receive opportunity updates. Subscription delivery and unsubscribe settings are not configured in this demo.
               </p>
               <div className="mt-4">
                 <NewsletterForm variant="inline" />
@@ -114,7 +114,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 border-t border-border pt-6 flex flex-col md:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Connect2Code. All rights reserved.</p>
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} LaunchGrid. All rights reserved.</p>
           <div className="flex items-center gap-5 text-xs text-muted-foreground">
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link href="/terms" className="hover:text-foreground">Terms</Link>

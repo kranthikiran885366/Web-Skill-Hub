@@ -1,0 +1,1 @@
+- [LaunchGrid product boundaries](launchgrid-product-boundaries.md) — Preserve the existing visual design; applications stay on employers’ original pages, and unprovided listing facts remain unspecified.

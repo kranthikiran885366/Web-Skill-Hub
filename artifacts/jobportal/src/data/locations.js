@@ -1,12 +1,10 @@
-// Course delivery locations / modes. Kept file/export name for compatibility.
+// Locations used by illustrative job and internship listings.
 export const locations = [
-  "Online — Live",
-  "Online — Self-paced",
-  "Bangalore",
+  "Bengaluru",
   "Mumbai",
-  "Delhi NCR",
   "Hyderabad",
   "Pune",
   "Chennai",
-  "Hybrid",
+  "Noida",
+  "Remote",
 ];

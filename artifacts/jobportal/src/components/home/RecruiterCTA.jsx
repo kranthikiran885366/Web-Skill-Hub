@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Check } from "lucide-react";
 
 const points = [
-  "Reach 1.2M+ active learners across India",
-  "Smart matching across cohorts, levels and topics",
-  "Free to publish your first course · share revenue when learners enrol",
+  "Publish roles with clear eligibility and requirements",
+  "Link candidates directly to your official application page",
+  "Keep source information and closing dates easy to find",
 ];
 
 export default function RecruiterCTA() {
@@ -18,12 +18,12 @@ export default function RecruiterCTA() {
 
           <div className="relative grid md:grid-cols-2 gap-8 items-center">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide opacity-80">For Instructors</p>
+              <p className="text-sm font-semibold uppercase tracking-wide opacity-80">For employers</p>
               <h2 className="mt-3 text-3xl md:text-4xl font-bold leading-tight">
-                Teach what you know. Inspire who's next.
+                Bring your next opportunity into focus.
               </h2>
               <p className="mt-3 text-base opacity-90 leading-relaxed">
-                Publish a course in minutes, get matched with motivated learners, and grow a teaching practice you love.
+                Share an opening with students and early-career candidates. LaunchGrid discovery should send applicants to your official application page.
               </p>
               <ul className="mt-6 space-y-2.5">
                 {points.map((p) => (
@@ -36,14 +36,14 @@ export default function RecruiterCTA() {
                 ))}
               </ul>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/create-course">
+                <Link href="/post-opportunity">
                   <Button size="lg" className="bg-white text-primary hover:bg-white/90 gap-2">
-                    Create a Course <ArrowRight className="h-4 w-4" />
+                    Post an Opportunity <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/signup">
                   <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white">
-                    Become an instructor
+                    Employer access
                   </Button>
                 </Link>
               </div>
@@ -52,20 +52,20 @@ export default function RecruiterCTA() {
             <div className="relative">
               <div className="rounded-2xl bg-white text-foreground shadow-2xl p-6 max-w-sm md:ml-auto">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">C2</div>
+                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">LG</div>
                   <div>
-                    <p className="text-sm font-semibold">Connect2Code Academy</p>
-                    <p className="text-xs text-muted-foreground">Launched 3 cohorts this week</p>
+                    <p className="text-sm font-semibold">LaunchGrid listing preview</p>
+                    <p className="text-xs text-muted-foreground">Illustrative content · not a live vacancy</p>
                   </div>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div className="rounded-lg border border-border p-3">
-                    <p className="text-sm font-medium">Full-Stack Bootcamp · Cohort 14</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">324 learners enrolled · 16 weeks</p>
+                    <p className="text-sm font-medium">Software Engineer · Early Careers</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Location and eligibility · review source</p>
                   </div>
                   <div className="rounded-lg border border-border p-3">
-                    <p className="text-sm font-medium">Deep Learning with PyTorch</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">198 learners enrolled · Live</p>
+                    <p className="text-sm font-medium">Product Design Intern</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Internship · application link not configured</p>
                   </div>
                 </div>
               </div>

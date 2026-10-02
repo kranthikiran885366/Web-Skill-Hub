@@ -7,9 +7,9 @@ import { categories } from "@/data/categories.js";
 import { companies } from "@/data/companies.js";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 
-const formats = ["Live", "Self-paced", "Hybrid"];
-const types = ["Course", "Bootcamp", "Workshop", "Certification"];
-const levels = ["Beginner", "Intermediate", "Advanced"];
+const formats = ["On-site", "Hybrid", "Remote"];
+const types = ["Full-time", "Internship", "Graduate Program", "Research Internship"];
+const levels = ["Not specified"];
 
 function Section({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -56,8 +56,8 @@ export default function JobFilters({ filters, setFilters, onReset }) {
       (filters.companies?.length || 0) >
       0 ||
     (filters.duration && (filters.duration[0] !== 0 || filters.duration[1] !== 24)) ||
-    (filters.priceMax != null && filters.priceMax < 30000) ||
-    filters.freeOnly === true;
+    (filters.salaryMax != null && filters.salaryMax < 3000000) ||
+    filters.salarySpecifiedOnly === true;
 
   return (
     <aside className="rounded-xl border border-border bg-card p-5">
@@ -70,7 +70,7 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         )}
       </div>
 
-      <Section title="Duration">
+      <Section title="Experience">
         <div className="px-1 py-2">
           <Slider
             value={filters.duration || [0, 24]}
@@ -80,34 +80,34 @@ export default function JobFilters({ filters, setFilters, onReset }) {
             onValueChange={(val) => setFilters({ ...filters, duration: val })}
           />
           <div className="flex justify-between text-xs text-muted-foreground mt-2">
-            <span>{(filters.duration || [0, 24])[0]} wks</span>
-            <span>{(filters.duration || [0, 24])[1]}+ wks</span>
+            <span>{(filters.duration || [0, 24])[0]} years</span>
+            <span>{(filters.duration || [0, 24])[1]}+ years</span>
           </div>
         </div>
       </Section>
 
-      <Section title="Price">
+      <Section title="Salary">
         <div className="px-1 py-2 space-y-3">
           <Slider
-            value={[filters.priceMax != null ? filters.priceMax : 30000]}
+            value={[filters.salaryMax != null ? filters.salaryMax : 3000000]}
             min={0}
-            max={30000}
-            step={1000}
-            onValueChange={(val) => setFilters({ ...filters, priceMax: val[0] })}
+            max={3000000}
+            step={100000}
+            onValueChange={(val) => setFilters({ ...filters, salaryMax: val[0] })}
           />
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Up to ₹{((filters.priceMax != null ? filters.priceMax : 30000)).toLocaleString("en-IN")}</span>
-            <span>₹30,000</span>
+            <span>Up to ₹{((filters.salaryMax != null ? filters.salaryMax : 3000000)).toLocaleString("en-IN")}</span>
+            <span>₹30,00,000</span>
           </div>
           <ToggleRow
-            checked={!!filters.freeOnly}
-            onChange={(v) => setFilters({ ...filters, freeOnly: !!v })}
-            label="Free courses only"
+            checked={!!filters.salarySpecifiedOnly}
+            onChange={(v) => setFilters({ ...filters, salarySpecifiedOnly: !!v })}
+            label="Salary specified only"
           />
         </div>
       </Section>
 
-      <Section title="Format">
+      <Section title="Work mode">
         {formats.map((m) => (
           <ToggleRow
             key={m}
@@ -118,7 +118,7 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         ))}
       </Section>
 
-      <Section title="Level">
+      <Section title="Experience level">
         {levels.map((m) => (
           <ToggleRow
             key={m}
@@ -129,7 +129,7 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         ))}
       </Section>
 
-      <Section title="Program type">
+      <Section title="Opportunity type">
         {types.map((m) => (
           <ToggleRow
             key={m}
@@ -164,7 +164,7 @@ export default function JobFilters({ filters, setFilters, onReset }) {
         ))}
       </Section>
 
-      <Section title="Provider" defaultOpen={false}>
+      <Section title="Company" defaultOpen={false}>
         <div className="max-h-56 overflow-y-auto pr-1">
           {companies.slice(0, 12).map((c) => (
             <ToggleRow

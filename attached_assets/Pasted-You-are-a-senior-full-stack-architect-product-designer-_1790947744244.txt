@@ -1,0 +1,3901 @@
+You are a senior full-stack architect, product designer, backend engineer, database architect, DevOps engineer, security engineer, SEO engineer, and UI/UX engineer.
+
+Build a complete production-grade full-stack web application named:
+
+# LAUNCHGRID
+
+Tagline:
+
+"Every Opportunity. One Grid."
+
+## PRODUCT DEFINITION
+
+LaunchGrid is a modern career opportunity discovery and publishing platform.
+
+The platform's primary purpose is:
+
+ADMIN/EDITOR POSTS OPPORTUNITIES
+↓
+OPPORTUNITY IS STORED IN DATABASE
+↓
+STUDENTS DISCOVER OPPORTUNITIES
+↓
+STUDENTS READ ELIGIBILITY + JOB DETAILS
+↓
+STUDENT CLICKS APPLY
+↓
+USER IS REDIRECTED DIRECTLY TO THE ORIGINAL OFFICIAL APPLICATION/CAREER PAGE
+
+IMPORTANT:
+
+LaunchGrid does NOT process applications.
+
+LaunchGrid does NOT maintain an application tracker.
+
+LaunchGrid does NOT pretend to submit applications.
+
+LaunchGrid does NOT collect resumes for applying.
+
+LaunchGrid only helps users discover opportunities and redirects them to the original application URL.
+
+The application URL must always be clearly visible.
+
+---
+
+1. CORE PRODUCT
+
+---
+
+Build a dynamic platform for publishing:
+
+* Off-campus jobs
+* On-campus jobs
+* Internships
+* Fresher jobs
+* Graduate programs
+* Apprenticeships
+* Walk-in drives
+* Research internships
+* Fellowships
+* Government opportunities
+* Remote jobs
+* Hybrid jobs
+* Full-time jobs
+* Part-time jobs
+* Contract jobs
+* Hackathons
+* Coding competitions
+* Career events
+
+Primary focus:
+
+JOBS + INTERNSHIPS
+
+Secondary opportunity types can be supported using the same flexible architecture.
+
+---
+
+2. NO APPLICATION TRACKER
+
+---
+
+DO NOT implement:
+
+* Application tracker
+* Applied status
+* OA tracking
+* Interview tracking
+* Offer tracking
+* Resume submission
+* Application management
+* Candidate pipeline for students
+
+The only application-related functionality is:
+
+[ APPLY NOW ]
+
+When clicked:
+
+1. Record optional anonymous click analytics.
+2. Open the configured external application URL.
+3. Open in a new tab where appropriate.
+4. Never claim that LaunchGrid submitted the application.
+
+Example:
+
+APPLY NOW
+↓
+https://company.com/careers/job/123
+
+---
+
+3. CORE USERS
+
+---
+
+Main public users:
+
+* Students
+* Freshers
+* Job seekers
+
+Administrative users:
+
+* Super Admin
+* Admin
+* Editor
+* Moderator
+
+Optional future role:
+
+* Recruiter
+
+For V1, the main content-management workflow should be controlled by Admin/Editor.
+
+---
+
+4. MAIN USER EXPERIENCE
+
+---
+
+Homepage:
+
+Hero
+↓
+Search
+↓
+Featured opportunities
+↓
+Latest opportunities
+↓
+Closing soon
+↓
+Internships
+↓
+Off-campus
+↓
+Campus
+↓
+Remote
+↓
+Companies
+↓
+Career categories
+↓
+Newsletter/alerts
+↓
+Footer
+
+User can browse without creating an account.
+
+Login should NOT be mandatory for viewing opportunities.
+
+---
+
+5. BRAND
+
+---
+
+Brand:
+
+LAUNCHGRID
+
+Tagline:
+
+"Every Opportunity. One Grid."
+
+Create a completely original identity.
+
+Do NOT copy:
+
+LinkedIn
+Internshala
+Unstop
+Naukri
+Indeed
+Glassdoor
+Wellfound
+
+Design style:
+
+Modern editorial career platform
++
+SaaS dashboard quality
++
+Student-focused discovery experience
+
+Default:
+
+LIGHT THEME
+
+Also support:
+
+Light
+Dark
+System
+
+The visual identity must be recognizable.
+
+Avoid generic:
+
+* excessive purple gradients
+* excessive glassmorphism
+* generic AI dashboard appearance
+* copied LinkedIn-style cards
+
+Use:
+
+* strong typography
+* clean white/neutral surfaces
+* subtle borders
+* restrained shadows
+* compact information hierarchy
+* excellent whitespace
+* clear badges
+* premium but simple interface
+
+---
+
+6. LANDING PAGE
+
+---
+
+Create a complete production-quality landing page.
+
+Route:
+
+/
+
+SECTION 1 — HERO
+
+Headline:
+
+"Find Your Next Opportunity."
+
+Supporting text:
+
+"Discover internships, campus drives, off-campus jobs and fresher opportunities from one focused platform."
+
+Search bar:
+
+Search jobs, internships, companies, skills...
+
+Buttons:
+
+[ Explore Opportunities ]
+
+[ Post Opportunity ]
+
+The Post Opportunity button should only work for authorized users.
+
+Hero statistics must be dynamically calculated from the database.
+
+Example:
+
+10,000+
+Opportunities
+
+1,500+
+Companies
+
+500+
+New This Week
+
+Do NOT hardcode these values.
+
+---
+
+7. LANDING PAGE — LATEST OPPORTUNITIES
+
+---
+
+Display dynamically:
+
+Latest Jobs
+Latest Internships
+Latest Campus Drives
+Latest Off-Campus Opportunities
+
+Cards should come directly from API/database.
+
+Each card:
+
+Company logo
+Company name
+Job title
+Opportunity type
+Location
+Work mode
+Experience
+Batch
+Salary/stipend
+Deadline
+Posted date
+Verification status
+
+Button:
+
+View Opportunity
+
+---
+
+8. LANDING PAGE — CLOSING SOON
+
+---
+
+Dynamic section:
+
+"Closing Soon"
+
+Query opportunities where deadline is approaching.
+
+Show:
+
+Closing Today
+Closing Tomorrow
+Closing Soon
+
+Never show expired opportunities here.
+
+---
+
+9. LANDING PAGE — TRENDING
+
+---
+
+Dynamic trending section.
+
+Calculate using actual platform activity such as:
+
+Views
+Searches
+Clicks
+Saves if implemented
+
+Do not use fake ranking.
+
+Possible display:
+
+Trending Roles
+Trending Skills
+Trending Companies
+Trending Locations
+
+---
+
+10. LANDING PAGE — CATEGORIES
+
+---
+
+Create dynamic categories:
+
+Software Engineering
+Full Stack Development
+Frontend
+Backend
+AI/ML
+Data Science
+Data Engineering
+DevOps
+Cloud
+Cybersecurity
+Testing
+Mobile Development
+UI/UX
+Product
+Business Analyst
+Finance
+Marketing
+HR
+Operations
+
+Categories must be stored in database.
+
+Admin can add/edit/remove categories.
+
+---
+
+11. LANDING PAGE — OPPORTUNITY TYPES
+
+---
+
+Display:
+
+OFF-CAMPUS
+ON-CAMPUS
+INTERNSHIPS
+FRESHERS
+REMOTE
+GRADUATE PROGRAMS
+APPRENTICESHIPS
+HACKATHONS
+
+Clicking a category opens the corresponding dynamic listing page.
+
+---
+
+12. LANDING PAGE — COMPANIES
+
+---
+
+Show dynamic companies.
+
+Examples should come from actual database records.
+
+Each company:
+
+Logo
+Name
+Industry
+Active opportunity count
+
+Click:
+
+/companies/[slug]
+
+---
+
+13. LANDING PAGE — HOW IT WORKS
+
+---
+
+Create simple visual process:
+
+DISCOVER
+↓
+CHECK
+↓
+APPLY
+
+Text:
+
+"Find an opportunity"
+"Check eligibility and details"
+"Apply directly through the official source"
+
+Make it clear that LaunchGrid redirects users to the external application page.
+
+---
+
+14. LANDING PAGE — TRUST
+
+---
+
+Create a trust section.
+
+Explain:
+
+* Source information
+* Verification
+* Deadline monitoring
+* Duplicate detection
+* Direct application links
+
+Example:
+
+"Clear information. Direct application links. No unnecessary middle steps."
+
+Do not make unsupported claims such as "100% verified."
+
+---
+
+15. LANDING PAGE — NEWSLETTER
+
+---
+
+Create:
+
+"Get new opportunities in your inbox."
+
+Input:
+
+Email
+
+Button:
+
+Subscribe
+
+Backend:
+
+Store subscriber securely.
+
+Prevent duplicate subscriptions.
+
+Support unsubscribe.
+
+---
+
+16. FOOTER
+
+---
+
+Footer:
+
+LaunchGrid
+
+Explore
+Jobs
+Internships
+Off-Campus
+Campus
+Remote
+Companies
+Hackathons
+
+Resources
+Career Guide
+Skills
+Interview Preparation
+Opportunity Alerts
+
+Company
+About
+Contact
+Privacy
+Terms
+
+Social links if configured.
+
+---
+
+17. OPPORTUNITY MODEL
+
+---
+
+Create one flexible Opportunity model.
+
+Fields:
+
+id
+uuid
+title
+slug
+
+company_id
+
+opportunity_type
+
+employment_type
+
+description
+short_description
+
+location
+locations
+
+remote_type
+
+experience_min
+experience_max
+
+degree_requirements
+
+branch_requirements
+
+graduation_years
+
+minimum_cgpa
+
+maximum_backlogs
+
+backlog_allowed
+
+gender_requirement_if_legally/applicably specified
+age_requirement_if applicable
+
+skills
+
+responsibilities
+
+qualifications
+
+preferred_qualifications
+
+salary_min
+salary_max
+salary_currency
+salary_period
+
+stipend
+stipend_currency
+stipend_period
+
+internship_duration
+
+job_duration
+
+work_mode
+
+application_url
+
+official_company_url
+
+source_url
+
+source_name
+
+deadline
+
+posted_at
+updated_at
+
+status
+
+verification_status
+
+featured
+
+is_remote
+
+views_count
+
+apply_click_count
+
+created_by
+
+created_at
+updated_at
+
+published_at
+
+expired_at
+
+---
+
+18. DYNAMIC DESCRIPTION FIELDS
+
+---
+
+The admin should NOT be forced to use one giant text box.
+
+Create structured sections:
+
+Overview
+Responsibilities
+Requirements
+Qualifications
+Preferred Qualifications
+Skills
+Eligibility
+Benefits
+Salary
+Stipend
+Duration
+Location
+Work Mode
+Hiring Process
+Important Dates
+Application Instructions
+
+But also allow rich description content.
+
+---
+
+19. JOB POSTING FORM
+
+---
+
+Create a powerful admin posting form.
+
+Step 1:
+
+Basic Information
+
+Title
+Company
+Opportunity Type
+Employment Type
+
+Step 2:
+
+Eligibility
+
+Degree
+Branch
+Graduation Year
+CGPA
+Backlogs
+Experience
+
+Step 3:
+
+Location
+
+Country
+State
+City
+Remote
+Hybrid
+Onsite
+
+Step 4:
+
+Compensation
+
+Salary
+CTC
+Stipend
+Currency
+Period
+
+Step 5:
+
+Description
+
+Overview
+Responsibilities
+Requirements
+Qualifications
+Skills
+Benefits
+
+Step 6:
+
+Application
+
+Application URL
+Official company URL
+Source URL
+
+Step 7:
+
+Deadline
+
+Application deadline
+Timezone
+
+Step 8:
+
+SEO
+
+Meta title
+Meta description
+OG image
+
+Step 9:
+
+Preview
+
+Step 10:
+
+Publish
+
+---
+
+20. DYNAMIC FORM BEHAVIOR
+
+---
+
+The form must dynamically change based on opportunity type.
+
+Example:
+
+If type = INTERNSHIP:
+
+Show:
+
+Duration
+Stipend
+Internship mode
+
+If type = FULL_TIME:
+
+Show:
+
+CTC
+Experience
+Employment type
+
+If type = HACKATHON:
+
+Show:
+
+Prize
+Team size
+Registration deadline
+Theme
+
+Do not display irrelevant fields.
+
+---
+
+21. ADMIN DASHBOARD
+
+---
+
+Route:
+
+/admin
+
+Dashboard cards:
+
+Active Opportunities
+Drafts
+Pending Verification
+Published Today
+Closing Today
+Expired
+Companies
+Categories
+Total Views
+Apply Clicks
+
+All statistics must be database-driven.
+
+---
+
+22. ADMIN OPPORTUNITY MANAGEMENT
+
+---
+
+Routes:
+
+/admin/opportunities
+/admin/opportunities/new
+/admin/opportunities/[id]/edit
+
+Features:
+
+Create
+Edit
+Delete
+Draft
+Publish
+Unpublish
+Expire
+Duplicate
+Feature
+Archive
+
+Filters:
+
+Status
+Type
+Company
+Category
+Verification
+Deadline
+Date
+
+---
+
+23. ADMIN QUICK POST
+
+---
+
+Because the platform owner will post jobs daily, create an extremely fast posting workflow.
+
+Admin should be able to paste:
+
+* Job URL
+* Job description
+* Company career URL
+* Raw text
+
+Then click:
+
+"Extract Opportunity"
+
+The system should extract:
+
+Title
+Company
+Role
+Location
+Experience
+Eligibility
+Skills
+Salary
+Stipend
+Deadline
+Job type
+Application URL
+
+Admin reviews the extracted information.
+
+Then:
+
+[ Save Draft ]
+
+or
+
+[ Publish ]
+
+AI extraction must NEVER automatically publish without review unless explicitly enabled by an admin setting.
+
+---
+
+24. AI JOB DESCRIPTION EXTRACTION
+
+---
+
+Build an AI extraction service.
+
+Input:
+
+Raw job description.
+
+Output structured JSON:
+
+title
+company
+type
+location
+experience
+degree
+branches
+graduation_years
+cgpa
+backlogs
+skills
+salary
+stipend
+deadline
+responsibilities
+requirements
+qualifications
+application_url
+
+Use strict schema validation.
+
+If information is not present:
+
+null
+
+Never invent missing values.
+
+---
+
+25. ADMIN BULK POSTING
+
+---
+
+Allow admin to paste multiple job descriptions or upload structured files.
+
+Supported:
+
+CSV
+Excel
+JSON
+
+Provide preview before importing.
+
+Show:
+
+Valid
+Invalid
+Duplicate
+Needs review
+
+Admin can approve records individually or in bulk.
+
+---
+
+26. EXCEL IMPORT
+
+---
+
+Create dynamic column mapping.
+
+Example uploaded columns:
+
+Job Title
+Company
+Location
+Eligibility
+Deadline
+Apply Link
+Salary
+
+Admin maps them to:
+
+title
+company
+location
+eligibility
+deadline
+application_url
+salary
+
+Validate every row.
+
+Show import errors.
+
+Allow downloading error rows.
+
+---
+
+27. DUPLICATE DETECTION
+
+---
+
+Before publishing, check:
+
+Same application URL
+Same company + title
+Similar title
+Similar description
+Same deadline
+Same location
+
+Return:
+
+Potential duplicate
+
+Show matching opportunity.
+
+Admin can:
+
+Merge
+Publish anyway
+Cancel
+
+---
+
+28. VERIFICATION
+
+---
+
+Verification statuses:
+
+UNVERIFIED
+COMMUNITY_REPORTED
+UNDER_REVIEW
+VERIFIED
+EXPIRED
+REJECTED
+
+Admin can verify.
+
+Verification badge:
+
+VERIFIED
+
+Show:
+
+"Source checked by LaunchGrid"
+
+Only display this if actually verified.
+
+---
+
+29. SOURCE MANAGEMENT
+
+---
+
+Every opportunity should have provenance.
+
+Store:
+
+source_type
+source_name
+source_url
+official_url
+last_checked_at
+
+Source types:
+
+OFFICIAL_COMPANY
+COLLEGE
+RECRUITER
+COMMUNITY
+MANUAL
+API
+OTHER
+
+Do not hide source information.
+
+---
+
+30. DIRECT APPLICATION
+
+---
+
+Opportunity page must have a highly visible:
+
+[ APPLY NOW ]
+
+When clicked:
+
+* Validate URL.
+* Track click event if analytics enabled.
+* Redirect to external URL.
+
+The button should communicate:
+
+"You will be redirected to the external application page."
+
+Do NOT create a fake internal application form.
+
+Do NOT ask students to upload resumes for application.
+
+---
+
+31. OPPORTUNITY DETAIL PAGE
+
+---
+
+Route:
+
+/opportunities/[slug]
+
+Layout:
+
+Company header
+
+Company logo
+Company name
+Verification
+Role
+Opportunity type
+
+Primary CTA:
+
+APPLY NOW
+
+Then:
+
+Overview
+Eligibility
+Requirements
+Responsibilities
+Skills
+Location
+Compensation
+Duration
+Important dates
+Hiring process
+Application source
+
+Sidebar:
+
+Deadline
+Location
+Work mode
+Experience
+Batch
+Degree
+Branch
+Salary/stipend
+
+Related opportunities.
+
+---
+
+32. ELIGIBILITY DISPLAY
+
+---
+
+Make eligibility extremely easy to understand.
+
+Example:
+
+ELIGIBILITY
+
+Degree:
+B.Tech / B.E.
+
+Branches:
+CSE, IT, ECE
+
+Batch:
+2027
+
+CGPA:
+7.0+
+
+Experience:
+Freshers
+
+Backlogs:
+Not specified
+
+Do not infer missing requirements.
+
+---
+
+33. DEADLINE ENGINE
+
+---
+
+Automatically calculate:
+
+Closing Today
+Closing Tomorrow
+Closing Soon
+Open
+Expired
+
+Use actual current server time and configured timezone.
+
+Never hardcode countdown values.
+
+Use background job to expire opportunities.
+
+---
+
+34. SEARCH
+
+---
+
+Create:
+
+/search
+
+Search across:
+
+Jobs
+Internships
+Companies
+Skills
+Categories
+
+Support:
+
+Keyword search
+Fuzzy search
+Exact search
+
+Example:
+
+"python internship"
+
+"software engineer fresher"
+
+"remote react"
+
+---
+
+35. FILTERS
+
+---
+
+Filters:
+
+Opportunity type
+Employment type
+Experience
+Batch
+Degree
+Branch
+Location
+Remote
+Salary
+Stipend
+Company
+Skill
+Deadline
+Verification
+Posted date
+
+Filters must be dynamic.
+
+If admin adds a category, it should automatically appear where appropriate.
+
+---
+
+36. SORTING
+
+---
+
+Sort by:
+
+Newest
+Recently Updated
+Deadline
+Relevance
+
+Do not create unsupported "best job" rankings.
+
+---
+
+37. URL-BASED FILTERING
+
+---
+
+Filters should persist in URLs.
+
+Example:
+
+/jobs?type=internship&batch=2027&remote=true
+
+Benefits:
+
+Bookmarking
+Sharing
+SEO
+Back navigation
+
+---
+
+38. JOB LISTING PAGE
+
+---
+
+Routes:
+
+/jobs
+/internships
+/off-campus
+/campus
+/remote
+/freshers
+/graduate-programs
+/hackathons
+
+All should use the same reusable opportunity engine.
+
+Do not duplicate backend logic for every page.
+
+---
+
+39. COMPANY PAGE
+
+---
+
+Route:
+
+/companies/[slug]
+
+Display:
+
+Company logo
+Company name
+Industry
+Website
+Locations
+Description
+Active opportunities
+
+Tabs:
+
+Overview
+Jobs
+Internships
+
+Company opportunity count must be dynamic.
+
+---
+
+40. CATEGORY PAGE
+
+---
+
+Route:
+
+/categories/[slug]
+
+Example:
+
+/categories/software-engineering
+/categories/ai-ml
+/categories/full-stack
+
+Show:
+
+Category description
+Active opportunities
+Related skills
+Companies hiring
+
+---
+
+41. LOCATION PAGE
+
+---
+
+Route:
+
+/locations/[slug]
+
+Examples:
+
+/locations/hyderabad
+/locations/bangalore
+/locations/remote
+
+Dynamic opportunity listing.
+
+---
+
+42. BATCH PAGE
+
+---
+
+Support:
+
+/batch/2026
+/batch/2027
+/batch/2028
+
+Show opportunities matching the batch.
+
+---
+
+43. FRESHER PAGE
+
+---
+
+Dedicated:
+
+/freshers
+
+Filters:
+
+0 years
+0–1 years
+Graduate
+Intern-to-full-time
+
+---
+
+44. REMOTE PAGE
+
+---
+
+Dedicated:
+
+/remote
+
+Show:
+
+Remote internships
+Remote jobs
+Remote graduate opportunities
+
+---
+
+45. SAVED OPPORTUNITIES
+
+---
+
+Optional lightweight feature:
+
+Allow users to bookmark opportunities.
+
+Do NOT turn this into an application tracker.
+
+Only:
+
+Save
+Unsave
+
+If authentication is not present, optionally support local browser bookmarks.
+
+---
+
+46. AUTHENTICATION
+
+---
+
+Authentication is optional for browsing.
+
+Support login for:
+
+Saved opportunities
+Personal alerts
+Newsletter settings
+
+Admin must use secure authentication.
+
+Student authentication should NOT block job discovery.
+
+---
+
+47. ALERTS
+
+---
+
+Create optional opportunity alerts.
+
+User selects:
+
+Role
+Skills
+Location
+Batch
+Opportunity type
+
+Then send matching new opportunities.
+
+Notification channels:
+
+Email
+In-app
+Push where implemented
+
+Do not spam.
+
+Allow unsubscribe.
+
+---
+
+48. ADMIN ALERT CONTROL
+
+---
+
+Admin can configure:
+
+Daily digest
+New opportunity notifications
+Deadline notifications
+
+---
+
+49. NEWSLETTER
+
+---
+
+Newsletter subscriber table:
+
+id
+email
+status
+preferences
+subscribed_at
+unsubscribed_at
+
+Implement unsubscribe securely.
+
+---
+
+50. ANALYTICS
+
+---
+
+Track platform-level:
+
+Page views
+Opportunity views
+Searches
+Apply clicks
+Company views
+Category views
+
+For opportunities:
+
+views_count
+apply_click_count
+
+Do not track sensitive information unnecessarily.
+
+---
+
+51. APPLY CLICK ANALYTICS
+
+---
+
+When user clicks Apply:
+
+Record:
+
+opportunity_id
+timestamp
+anonymous/session identifier if appropriate
+referrer where appropriate
+
+Do NOT claim:
+
+"Application completed."
+
+Only:
+
+"Apply click."
+
+Admin dashboard:
+
+Views
+Apply clicks
+Click-through rate
+
+Clearly define the metric.
+
+---
+
+52. SEO
+
+---
+
+SEO is a major requirement.
+
+Every opportunity should have:
+
+Unique title
+Unique slug
+Meta title
+Meta description
+Canonical URL
+OpenGraph metadata
+Structured data where appropriate
+
+Generate:
+
+sitemap.xml
+robots.txt
+
+Dynamic SEO pages:
+
+/jobs
+/internships
+/off-campus
+/campus
+/freshers
+/remote
+/companies/[slug]
+/categories/[slug]
+/locations/[slug]
+
+Prevent duplicate/thin SEO pages.
+
+---
+
+53. STRUCTURED DATA
+
+---
+
+Where applicable, implement schema.org structured data carefully.
+
+Do not mark opportunities with structured data that does not satisfy search-engine requirements.
+
+Validate generated structured data.
+
+---
+
+54. SOCIAL SHARING
+
+---
+
+Opportunity page:
+
+Share
+
+WhatsApp
+Telegram
+LinkedIn
+Copy link
+
+Use native share API on supported mobile devices.
+
+---
+
+55. ADMIN SEO TOOLS
+
+---
+
+Admin can edit:
+
+Meta title
+Meta description
+Canonical
+OG image
+
+Preview social card.
+
+---
+
+56. ADMIN COMPANY MANAGEMENT
+
+---
+
+Admin can:
+
+Create company
+Edit company
+Upload logo
+Set website
+Set industry
+Set description
+Set locations
+Verify company
+
+Company fields:
+
+id
+name
+slug
+logo
+website
+industry
+description
+locations
+verification_status
+created_at
+updated_at
+
+---
+
+57. COMPANY LOGO HANDLING
+
+---
+
+Upload secure image.
+
+Validate:
+
+File type
+File size
+Dimensions
+
+Optimize images.
+
+Use object storage.
+
+Never trust file extension.
+
+---
+
+58. RICH TEXT EDITOR
+
+---
+
+Admin should have a safe rich-text editor.
+
+Support:
+
+Headings
+Paragraphs
+Lists
+Bold
+Italic
+Links
+Code where appropriate
+Tables if useful
+
+Sanitize HTML before storing/rendering.
+
+Prevent XSS.
+
+---
+
+59. DYNAMIC CONTENT SECTIONS
+
+---
+
+Opportunity sections should be configurable.
+
+Admin can enable/disable:
+
+Responsibilities
+Requirements
+Benefits
+Salary
+Eligibility
+Hiring Process
+Important Dates
+
+Frontend automatically hides empty sections.
+
+---
+
+60. DATA MODEL
+
+---
+
+Create PostgreSQL tables:
+
+users
+roles
+permissions
+user_roles
+
+profiles
+
+companies
+company_locations
+
+opportunities
+opportunity_skills
+opportunity_categories
+opportunity_sources
+opportunity_verifications
+opportunity_history
+
+categories
+skills
+
+locations
+degrees
+branches
+
+saved_opportunities
+
+newsletter_subscribers
+alerts
+alert_preferences
+
+views
+apply_clicks
+
+reports
+
+audit_logs
+
+site_settings
+
+seo_metadata
+
+---
+
+61. DATABASE REQUIREMENTS
+
+---
+
+Use:
+
+PostgreSQL
+
+UUID primary keys.
+
+Foreign keys.
+
+Indexes.
+
+Unique constraints.
+
+Created/updated timestamps.
+
+Soft deletion where appropriate.
+
+Proper relationships.
+
+Use migrations with Alembic.
+
+Do not rely on manually creating database tables.
+
+---
+
+62. BACKEND
+
+---
+
+Use FastAPI.
+
+Architecture:
+
+app/
+main.py
+core/
+config/
+database/
+models/
+schemas/
+repositories/
+services/
+api/
+auth/
+security/
+workers/
+integrations/
+ai/
+analytics/
+
+Separate:
+
+Routes
+Schemas
+Services
+Database access
+
+Do not put business logic in route handlers.
+
+---
+
+63. API
+
+---
+
+Implement:
+
+GET /api/opportunities
+GET /api/opportunities/{slug}
+
+GET /api/jobs
+GET /api/internships
+GET /api/off-campus
+GET /api/campus
+GET /api/remote
+
+GET /api/companies
+GET /api/companies/{slug}
+
+GET /api/categories
+GET /api/categories/{slug}
+
+GET /api/locations/{slug}
+
+GET /api/search
+
+POST /api/opportunities/{id}/apply-click
+
+POST /api/opportunities/{id}/save
+DELETE /api/opportunities/{id}/save
+
+POST /api/newsletter/subscribe
+
+POST /api/alerts
+
+Admin:
+
+POST /api/admin/opportunities
+PATCH /api/admin/opportunities/{id}
+DELETE /api/admin/opportunities/{id}
+POST /api/admin/opportunities/{id}/publish
+POST /api/admin/opportunities/{id}/verify
+POST /api/admin/opportunities/{id}/expire
+
+POST /api/admin/import
+
+POST /api/admin/extract
+
+---
+
+64. PAGINATION
+
+---
+
+Implement robust pagination.
+
+Prefer cursor pagination for large datasets where appropriate.
+
+Do not return thousands of jobs in one request.
+
+---
+
+65. SEARCH ENGINE
+
+---
+
+Use PostgreSQL full-text search initially.
+
+Architecture must allow OpenSearch/Elasticsearch later.
+
+Normalize skills.
+
+Support aliases:
+
+SDE
+Software Development Engineer
+Software Engineer
+
+But do not merge unrelated roles.
+
+---
+
+66. CACHING
+
+---
+
+Use Redis for:
+
+Popular opportunities
+Categories
+Companies
+Search where appropriate
+Rate limiting
+Background tasks
+
+Invalidate cache when content changes.
+
+---
+
+67. BACKGROUND JOBS
+
+---
+
+Background tasks:
+
+Expire opportunities
+Send alerts
+Send newsletters
+Process imports
+Process AI extraction
+Calculate analytics
+Refresh search index
+
+Do not run expensive work synchronously inside request handlers.
+
+---
+
+68. SECURITY
+
+---
+
+Implement:
+
+RBAC
+Secure authentication
+Password hashing
+Secure cookies
+Rate limiting
+Input validation
+SQL injection prevention
+XSS protection
+CSRF where applicable
+Security headers
+CORS configuration
+File upload validation
+Audit logging
+
+Admin endpoints must never be accessible to normal users.
+
+---
+
+69. URL SECURITY
+
+---
+
+Before redirecting to an application URL:
+
+Validate URL.
+
+Allow HTTP/HTTPS only.
+
+Prevent:
+
+javascript:
+data:
+file:
+local addresses
+
+Implement safe redirect behavior.
+
+Optionally maintain an allow/deny domain mechanism for admins.
+
+---
+
+70. ANTI-SPAM
+
+---
+
+Protect:
+
+Opportunity submissions
+Newsletter
+Alerts
+Search
+Login
+AI extraction
+
+Use rate limiting.
+
+---
+
+71. REPORT OPPORTUNITY
+
+---
+
+Users can report:
+
+Expired
+Wrong information
+Broken application link
+Duplicate
+Suspicious
+Incorrect eligibility
+
+Admin reviews reports.
+
+Do not automatically accuse employers.
+
+---
+
+72. OPPORTUNITY HISTORY
+
+---
+
+Store changes.
+
+Example:
+
+Oct 2:
+Deadline updated
+
+Oct 1:
+Eligibility updated
+
+Sep 30:
+Published
+
+Admin can inspect history.
+
+---
+
+73. AUTO EXPIRY
+
+---
+
+When deadline passes:
+
+status = EXPIRED
+
+Remove from active discovery.
+
+Keep the page accessible if useful for historical/SEO purposes, but clearly mark:
+
+APPLICATION CLOSED
+
+Do not redirect users to expired application links as if they are active.
+
+---
+
+74. FEATURED OPPORTUNITIES
+
+---
+
+Admin can mark:
+
+Featured
+
+Homepage may show featured opportunities.
+
+Do not call this "best."
+
+---
+
+75. OPPORTUNITY BADGES
+
+---
+
+Use:
+
+NEW
+VERIFIED
+CLOSING SOON
+REMOTE
+FRESHER
+CAMPUS
+OFF-CAMPUS
+INTERNSHIP
+FEATURED
+
+Badges should be data-driven.
+
+---
+
+76. DARK/LIGHT THEME
+
+---
+
+Implement:
+
+Light
+Dark
+System
+
+Persist user preference.
+
+Default:
+
+Light.
+
+Use CSS variables/design tokens.
+
+---
+
+77. ACCESSIBILITY
+
+---
+
+Support:
+
+Keyboard navigation
+Screen readers
+ARIA
+Focus states
+Accessible forms
+Color contrast
+Reduced motion
+
+Do not use color alone to convey status.
+
+---
+
+78. MOBILE
+
+---
+
+Mobile-first responsive layout.
+
+Bottom navigation:
+
+Home
+Discover
+Saved
+Companies
+Profile
+
+Opportunity page:
+
+Sticky bottom:
+
+[ APPLY NOW ]
+
+This should remain accessible without covering content.
+
+---
+
+79. PERFORMANCE
+
+---
+
+Optimize:
+
+Server rendering where appropriate
+Image optimization
+Lazy loading
+Code splitting
+Database indexes
+Caching
+Pagination
+
+Avoid:
+
+N+1 queries
+Huge API payloads
+Unnecessary client-side rendering
+
+---
+
+80. ERROR HANDLING
+
+---
+
+Every API should return structured errors.
+
+Frontend:
+
+404
+500
+Network error
+Unauthorized
+Forbidden
+
+Opportunity-specific:
+
+Expired
+Removed
+Unavailable
+
+---
+
+81. LOADING STATES
+
+---
+
+Create skeletons for:
+
+Job cards
+Company cards
+Opportunity detail
+Search results
+Dashboard tables
+
+---
+
+82. EMPTY STATES
+
+---
+
+Examples:
+
+"No internships found."
+
+"No opportunities match these filters."
+
+"No companies found."
+
+Provide useful CTA:
+
+Clear filters.
+
+---
+
+83. ADMIN UX
+
+---
+
+Admin dashboard should prioritize speed.
+
+Quick actions:
+
+* Post Opportunity
+* Add Company
+* Add Category
+  Import Jobs
+  Review Submissions
+
+Recent jobs.
+
+Expiring jobs.
+
+Broken links.
+
+Reports.
+
+---
+
+84. ADMIN TABLE
+
+---
+
+Columns:
+
+Title
+Company
+Type
+Location
+Deadline
+Status
+Verification
+Views
+Apply Clicks
+Updated
+Actions
+
+Actions:
+
+Edit
+Preview
+Publish
+Verify
+Expire
+Duplicate
+Delete
+
+---
+
+85. ADMIN BULK ACTIONS
+
+---
+
+Support:
+
+Bulk publish
+Bulk expire
+Bulk delete
+Bulk category assignment
+Bulk verification
+
+Require confirmation for destructive actions.
+
+---
+
+86. PREVIEW MODE
+
+---
+
+Before publishing:
+
+[ PREVIEW ]
+
+Show exactly how the public opportunity page will look.
+
+Admin can:
+
+Edit
+Save Draft
+Publish
+
+---
+
+87. DRAFT SYSTEM
+
+---
+
+Statuses:
+
+DRAFT
+PENDING_REVIEW
+PUBLISHED
+UNPUBLISHED
+EXPIRED
+ARCHIVED
+REJECTED
+
+---
+
+88. PUBLIC CONTENT API
+
+---
+
+Only expose:
+
+PUBLISHED
+
+and appropriate:
+
+EXPIRED
+
+records.
+
+Never leak drafts.
+
+---
+
+89. AI FEATURES
+
+---
+
+AI should be optional and assistive.
+
+Implement:
+
+Job description extraction
+Skill extraction
+Category suggestion
+Eligibility extraction
+Summary generation
+Duplicate similarity
+Natural language search
+
+AI should never automatically fabricate missing information.
+
+---
+
+90. AI EXTRACTION EXAMPLE
+
+---
+
+Input:
+
+Raw job description pasted by admin.
+
+AI returns:
+
+{
+"title": "...",
+"company": "...",
+"type": "...",
+"location": "...",
+"experience": "...",
+"skills": [],
+"eligibility": {},
+"salary": null,
+"deadline": null,
+"application_url": null
+}
+
+Validate with Pydantic.
+
+If not specified:
+
+null
+
+Admin reviews before publication.
+
+---
+
+91. NATURAL LANGUAGE SEARCH
+
+---
+
+Support:
+
+"Find remote Python internships for 2027."
+
+"Show software jobs for freshers."
+
+"Find AI internships closing this week."
+
+Convert natural language into search filters.
+
+Do not invent opportunities.
+
+---
+
+92. CONTENT NORMALIZATION
+
+---
+
+Normalize:
+
+Company names
+Skills
+Locations
+Degree names
+Branch names
+Job titles
+
+Example:
+
+CSE
+Computer Science Engineering
+Computer Science
+
+can be mapped to a canonical branch while preserving original source text where appropriate.
+
+---
+
+93. JOB CONTENT DISPLAY
+
+---
+
+Never overwhelm users with one giant block.
+
+Use:
+
+Quick facts
+
+Eligibility card
+
+Skills
+
+Responsibilities
+
+Requirements
+
+Benefits
+
+Application
+
+Related opportunities
+
+---
+
+94. RELATED OPPORTUNITIES
+
+---
+
+Recommend based on:
+
+Same company
+Same role
+Same skills
+Same category
+Same location
+Similar eligibility
+
+Do not claim "best."
+
+Use:
+
+"Similar opportunities"
+
+---
+
+95. ANALYTICS DASHBOARD
+
+---
+
+Admin analytics:
+
+Total opportunities
+Active opportunities
+Published today
+Expired
+Views
+Apply clicks
+CTR
+Top companies
+Top categories
+Top locations
+Top skills
+
+Date ranges:
+
+7 days
+30 days
+90 days
+Custom
+
+All metrics must come from real database records.
+
+---
+
+96. CONTENT QUALITY DASHBOARD
+
+---
+
+Admin should see:
+
+Missing deadline
+Missing salary
+Broken application URL
+Missing company
+Missing eligibility
+Duplicate candidates
+Expired links
+
+Create:
+
+Data Quality Score
+
+based on defined completeness rules.
+
+Do not call it a measure of job quality.
+
+---
+
+97. BROKEN LINK CHECKER
+
+---
+
+Background worker periodically checks application URLs.
+
+Statuses:
+
+ACTIVE
+BROKEN
+REDIRECTED
+TIMEOUT
+UNKNOWN
+
+Do not automatically delete based only on a transient failure.
+
+Notify admin.
+
+---
+
+98. DEADLINE MONITOR
+
+---
+
+Show:
+
+Deadline today
+Deadline tomorrow
+Deadline this week
+
+Admin dashboard:
+
+Expiring opportunities.
+
+---
+
+99. SOURCE MONITOR
+
+---
+
+For every source:
+
+Source name
+Last checked
+Active jobs
+Failed checks
+Last successful check
+
+---
+
+100. IMPORT PIPELINE
+
+---
+
+Pipeline:
+
+Input
+↓
+Parse
+↓
+Normalize
+↓
+Validate
+↓
+Duplicate check
+↓
+AI extraction if required
+↓
+Admin review
+↓
+Publish
+
+---
+
+101. API DOCUMENTATION
+
+---
+
+Use OpenAPI.
+
+Document every endpoint.
+
+Include:
+
+Request
+Response
+Errors
+Authentication
+Parameters
+
+---
+
+102. TESTING
+
+---
+
+Implement:
+
+Backend unit tests
+Backend integration tests
+API tests
+Frontend tests
+E2E tests
+
+Test:
+
+Authentication
+RBAC
+Job creation
+Job editing
+Job publishing
+Search
+Filters
+Eligibility display
+Deadline
+Expiry
+Apply redirect
+URL validation
+Duplicate detection
+Import
+AI extraction
+Admin permissions
+Reports
+Newsletter
+
+---
+
+103. EDGE CASES
+
+---
+
+Test:
+
+No deadline
+Past deadline
+Deadline timezone differences
+Invalid application URL
+Broken URL
+Redirect URL
+Duplicate opportunity
+Duplicate company
+No salary
+Salary not disclosed
+No CGPA
+Multiple branches
+Multiple batches
+No experience
+Remote
+Hybrid
+Multiple locations
+Expired opportunity
+Deleted company
+Unpublished opportunity
+Unauthorized admin action
+Empty search
+Very long description
+Special characters
+HTML injection
+Malicious URLs
+Large image
+Invalid file upload
+
+---
+
+104. DATABASE PERFORMANCE
+
+---
+
+Add appropriate indexes.
+
+Important indexes:
+
+status
+deadline
+published_at
+company_id
+category_id
+type
+location
+remote_type
+verification_status
+created_at
+updated_at
+
+Use query optimization.
+
+---
+
+105. LOGGING
+
+---
+
+Use structured logs.
+
+Log:
+
+Admin actions
+Publish
+Unpublish
+Verify
+Expire
+Import
+AI extraction errors
+Broken URLs
+Authentication failures
+
+Never log:
+
+Passwords
+API keys
+Tokens
+Sensitive personal information
+
+---
+
+106. OBSERVABILITY
+
+---
+
+Provide:
+
+/health
+/ready
+/metrics
+
+Architecture should support:
+
+Prometheus
+Grafana
+Sentry or equivalent
+
+through environment configuration.
+
+---
+
+107. DOCKER
+
+---
+
+Create:
+
+Frontend Dockerfile
+Backend Dockerfile
+docker-compose.yml
+
+Local services:
+
+frontend
+backend
+postgres
+redis
+
+Search service may be optional for V1.
+
+---
+
+108. CI/CD
+
+---
+
+GitHub Actions:
+
+Install
+Lint
+Type check
+Test
+Build
+
+Production deployment architecture should support:
+
+AWS
+Docker
+Kubernetes
+
+---
+
+109. ENVIRONMENT VARIABLES
+
+---
+
+Create:
+
+.env.example
+
+Include placeholders for:
+
+DATABASE_URL
+REDIS_URL
+SECRET_KEY
+JWT_SECRET
+GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET
+STORAGE_ENDPOINT
+STORAGE_BUCKET
+STORAGE_ACCESS_KEY
+STORAGE_SECRET_KEY
+EMAIL_PROVIDER
+EMAIL_API_KEY
+AI_PROVIDER
+AI_API_KEY
+
+Never hardcode credentials.
+
+---
+
+110. FILE STORAGE
+
+---
+
+Store:
+
+Company logos
+OG images
+Optional admin-uploaded media
+
+Use S3-compatible object storage.
+
+Optimize images.
+
+Generate safe names.
+
+---
+
+111. PWA
+
+---
+
+Make application optionally installable as PWA.
+
+Support:
+
+Install
+Offline shell
+Push notifications where configured
+
+Do not promise offline live opportunity data.
+
+---
+
+112. INTERNATIONALIZATION
+
+---
+
+Architecture should support:
+
+English
+Hindi
+Telugu
+
+Start with English.
+
+Do not hardcode user-facing strings throughout components.
+
+---
+
+113. PRIVACY
+
+---
+
+Collect minimal personal data.
+
+Student browsing should require no personal information.
+
+Provide:
+
+Privacy policy
+Cookie preferences if applicable
+Newsletter unsubscribe
+Account deletion
+Data export where applicable
+
+---
+
+114. ADMIN SETTINGS
+
+---
+
+Create settings:
+
+Site name
+Logo
+Tagline
+Default theme
+Contact email
+Social links
+SEO defaults
+Notification settings
+Verification settings
+AI settings
+Analytics settings
+
+---
+
+115. CONTACT PAGE
+
+---
+
+Create:
+
+/contact
+
+Form:
+
+Name
+Email
+Subject
+Message
+
+Store or send through configured backend.
+
+Add rate limiting.
+
+---
+
+116. ABOUT PAGE
+
+---
+
+Create polished:
+
+/about
+
+Explain:
+
+What LaunchGrid does
+How opportunities are sourced
+How verification works
+How direct application works
+
+---
+
+117. LEGAL PAGES
+
+---
+
+Create:
+
+/privacy
+/terms
+/cookies
+
+Use appropriate placeholder/legal-review language where exact legal text requires professional review.
+
+---
+
+118. DESIGN COMPONENTS
+
+---
+
+Create reusable components:
+
+Navbar
+Footer
+Hero
+SearchBar
+OpportunityCard
+OpportunityGrid
+CompanyCard
+CategoryCard
+DeadlineBadge
+VerificationBadge
+LocationBadge
+SalaryBadge
+FilterPanel
+SortDropdown
+Pagination
+SearchResults
+OpportunityDetail
+EligibilityCard
+ApplyButton
+ShareButton
+Newsletter
+StatsSection
+FAQ
+Toast
+Modal
+Drawer
+Skeleton
+
+---
+
+119. COMMAND SEARCH
+
+---
+
+Add:
+
+Ctrl/Cmd + K
+
+Search:
+
+Jobs
+Internships
+Companies
+Categories
+
+Keyboard accessible.
+
+---
+
+120. ADMIN COMMAND CENTER
+
+---
+
+Admin Ctrl/Cmd + K:
+
+New Opportunity
+New Company
+Import
+Search opportunity
+Search company
+Open reports
+Open expiring jobs
+
+---
+
+121. DESIGN SYSTEM
+
+---
+
+Create design tokens:
+
+Typography
+Spacing
+Radius
+Borders
+Shadows
+Transitions
+Breakpoints
+
+Use consistent tokens.
+
+---
+
+122. BRAND COLORS
+
+---
+
+Use a distinctive but restrained palette.
+
+Primary brand color should be configurable.
+
+Avoid making every component colorful.
+
+Use semantic colors only for:
+
+Success
+Warning
+Error
+Information
+
+---
+
+123. LANDING PAGE SEO
+
+---
+
+Homepage metadata:
+
+Title:
+
+LaunchGrid — Jobs, Internships & Career Opportunities
+
+Description:
+
+Discover campus jobs, off-campus opportunities, internships, fresher jobs and graduate opportunities.
+
+Make metadata configurable through admin.
+
+---
+
+124. CONTENT MANAGEMENT
+
+---
+
+Admin can manage:
+
+Homepage sections
+Featured opportunities
+Categories
+Companies
+FAQ
+Announcements
+SEO defaults
+
+---
+
+125. FAQ
+
+---
+
+Dynamic FAQ section.
+
+Questions such as:
+
+How does LaunchGrid work?
+Where does the application happen?
+Does LaunchGrid apply for jobs?
+Are opportunities verified?
+How are deadlines handled?
+
+Answers must accurately describe actual platform behavior.
+
+---
+
+126. TRUST MODEL
+
+---
+
+Clearly distinguish:
+
+Official source
+Verified
+Community submitted
+Unverified
+
+Never imply that LaunchGrid guarantees:
+
+Hiring
+Selection
+Interview
+Job authenticity
+
+---
+
+127. APPLICATION DISCLAIMER
+
+---
+
+On opportunity pages:
+
+"LaunchGrid does not process applications. Selecting Apply Now will take you to the external application page provided for this opportunity."
+
+This should be concise and visible.
+
+---
+
+128. SEO-FRIENDLY SLUGS
+
+---
+
+Example:
+
+/opportunities/software-engineer-microsoft-2027
+
+If title changes, preserve canonical/redirect history where necessary.
+
+Never expose database IDs unnecessarily in public URLs.
+
+---
+
+129. SITEMAP
+
+---
+
+Generate dynamic sitemap entries for:
+
+Published opportunities
+Companies
+Categories
+Locations
+
+Do not index:
+
+Admin
+Drafts
+Private pages
+Search result combinations unnecessarily
+
+---
+
+130. ROBOTS
+
+---
+
+Create robots.txt.
+
+Block:
+
+/admin
+/private
+/api
+
+Allow public pages.
+
+---
+
+131. SECURITY HEADERS
+
+---
+
+Configure:
+
+CSP
+HSTS in production
+X-Content-Type-Options
+Referrer-Policy
+Frame protections
+Secure cookies
+
+Configure CSP carefully so legitimate external application redirects and assets work.
+
+---
+
+132. ADMIN AUDIT
+
+---
+
+Audit:
+
+Who created opportunity
+Who edited
+Who verified
+Who published
+Who expired
+Who deleted
+
+Store:
+
+user_id
+action
+entity
+entity_id
+timestamp
+metadata
+
+---
+
+133. BACKUP
+
+---
+
+Document:
+
+Database backup
+Object storage backup
+Recovery process
+
+---
+
+134. SEED DATA
+
+---
+
+Create development seed data.
+
+Seed:
+
+Companies
+Categories
+Skills
+Locations
+Sample opportunities
+
+IMPORTANT:
+
+Clearly mark seed data as development/demo data.
+
+Never present fake seed opportunities as real opportunities.
+
+---
+
+135. FRONTEND ROUTES
+
+---
+
+Create:
+
+/
+/jobs
+/internships
+/off-campus
+/campus
+/remote
+/freshers
+/hackathons
+/companies
+/companies/[slug]
+/categories/[slug]
+/locations/[slug]
+/batch/[year]
+/opportunities/[slug]
+/search
+/saved
+/about
+/contact
+/privacy
+/terms
+
+Admin:
+
+/admin
+/admin/opportunities
+/admin/opportunities/new
+/admin/opportunities/[id]
+/admin/companies
+/admin/categories
+/admin/reports
+/admin/analytics
+/admin/settings
+/admin/import
+
+---
+
+136. RESPONSIVE NAVIGATION
+
+---
+
+Desktop:
+
+Logo
+Discover
+Jobs
+Internships
+Campus
+Off-Campus
+Companies
+More
+
+Search
+
+Saved
+Notifications
+Profile
+
+Mobile:
+
+Logo
+Search
+Menu
+
+Bottom navigation:
+
+Home
+Discover
+Saved
+Companies
+Profile
+
+---
+
+137. HOMEPAGE CONTENT ORDER
+
+---
+
+Build homepage in this order:
+
+Navbar
+
+Hero
+
+Search
+
+Trust indicators
+
+Latest opportunities
+
+Closing soon
+
+Opportunity categories
+
+Internships
+
+Off-campus jobs
+
+Campus drives
+
+Remote opportunities
+
+Trending companies
+
+Trending skills
+
+How LaunchGrid works
+
+FAQ
+
+Newsletter
+
+Footer
+
+All dynamic sections should have admin controls.
+
+---
+
+138. NO HARDCODED CONTENT
+
+---
+
+Do not hardcode:
+
+Job cards
+Company counts
+Opportunity counts
+Deadline values
+Statistics
+Categories
+Company listings
+
+Static marketing copy is allowed.
+
+Dynamic business content must come from backend.
+
+---
+
+139. API ERROR UX
+
+---
+
+If API fails:
+
+Show friendly error.
+
+Example:
+
+"Something went wrong while loading opportunities."
+
+[Try Again]
+
+Do not expose stack traces to users.
+
+---
+
+140. FINAL PRODUCT QUALITY
+
+---
+
+The result must look like a real startup product.
+
+Not:
+
+College project
+Template
+Generic CRUD application
+Static website
+
+It should look polished enough for:
+
+Production
+Portfolio
+Startup MVP
+Real users
+
+---
+
+141. DEVELOPMENT WORKFLOW
+
+---
+
+Do NOT generate the entire application as one giant code dump.
+
+Work systematically.
+
+PHASE 1
+
+Architecture
+Database
+Backend foundation
+Frontend foundation
+Design system
+
+PHASE 2
+
+Authentication
+RBAC
+Admin
+
+PHASE 3
+
+Companies
+Categories
+Skills
+Locations
+
+PHASE 4
+
+Opportunity creation
+Editing
+Draft
+Publishing
+Verification
+
+PHASE 5
+
+Public jobs
+Internships
+Off-campus
+Campus
+Remote
+Freshers
+
+PHASE 6
+
+Search
+Filters
+Sorting
+SEO
+
+PHASE 7
+
+Opportunity detail
+Apply redirect
+Analytics
+
+PHASE 8
+
+Import
+AI extraction
+Duplicate detection
+Verification
+
+PHASE 9
+
+Alerts
+Newsletter
+Saved opportunities
+
+PHASE 10
+
+Admin analytics
+Data quality
+Broken links
+Deadline monitor
+
+PHASE 11
+
+Security
+Testing
+Performance
+
+PHASE 12
+
+Docker
+CI/CD
+Production deployment
+
+---
+
+142. AFTER EACH PHASE
+
+---
+
+Show:
+
+Files created
+Files modified
+Database changes
+API changes
+Frontend changes
+Tests added
+Tests executed
+Errors found
+Errors fixed
+
+Do not proceed while core functionality is broken.
+
+---
+
+143. TESTING ACCEPTANCE
+
+---
+
+Before declaring completion, verify:
+
+Homepage loads.
+
+Search works.
+
+Jobs load dynamically.
+
+Internships load dynamically.
+
+Filters work.
+
+Sorting works.
+
+Opportunity detail works.
+
+Company pages work.
+
+Category pages work.
+
+Admin login works.
+
+Admin can create opportunity.
+
+Admin can edit opportunity.
+
+Admin can save draft.
+
+Admin can publish.
+
+Admin can verify.
+
+Admin can expire.
+
+Admin can import CSV.
+
+Admin can import Excel.
+
+Duplicate detection works.
+
+AI extraction validates output.
+
+Deadline engine works.
+
+Apply button redirects to configured external URL.
+
+Invalid URLs are rejected.
+
+Analytics record views/clicks.
+
+Newsletter works.
+
+Alerts work.
+
+Responsive design works.
+
+SEO metadata works.
+
+Sitemap works.
+
+Security tests pass.
+
+Production build passes.
+
+---
+
+144. IMPORTANT REDIRECT BEHAVIOR
+
+---
+
+The Apply button must NEVER silently redirect to an unknown or malformed URL.
+
+Use:
+
+1. Validate URL.
+2. Confirm HTTP/HTTPS.
+3. Record click.
+4. Redirect.
+
+Display:
+
+"You're leaving LaunchGrid to apply on the external site."
+
+Optionally use:
+
+[ Continue to Application ]
+
+For trusted official links, direct redirect can be used.
+
+---
+
+145. PRODUCT PHILOSOPHY
+
+---
+
+LaunchGrid has three core promises:
+
+1. FIND
+
+Make opportunities easy to discover.
+
+2. UNDERSTAND
+
+Make eligibility, salary, deadline, location and requirements easy to understand.
+
+3. APPLY
+
+Send users directly to the actual application source.
+
+Do not add unnecessary complexity.
+
+The product is NOT:
+
+A job application management system.
+
+It IS:
+
+A dynamic career opportunity discovery platform.
+
+---
+
+146. FINAL ARCHITECTURE
+
+---
+
+Target architecture:
+
+```
+                USERS
+                  |
+                  v
+           NEXT.JS FRONTEND
+                  |
+                  v
+            FASTAPI BACKEND
+                  |
+    +-------------+-------------+
+    |             |             |
+    v             v             v
+```
+
+PostgreSQL       Redis       Search
+|
+v
+Object Storage
+
+Background Workers
+|
++---- Deadline Monitor
++---- Link Checker
++---- Alerts
++---- Import Processor
++---- AI Extraction
++---- Analytics
+
+Admin
+|
+v
+Content Management
+|
+v
+Published Opportunities
+|
+v
+Public Discovery
+
+---
+
+147. FINAL COMMAND
+
+---
+
+Build the complete LAUNCHGRID full-stack application according to all specifications above.
+
+Prioritize:
+
+1. Dynamic functionality
+2. Database correctness
+3. Admin posting speed
+4. Excellent opportunity discovery
+5. Search
+6. Eligibility clarity
+7. Direct application redirects
+8. Data quality
+9. Security
+10. SEO
+11. Performance
+12. Responsive design
+13. Accessibility
+14. Maintainability
+
+Do not build fake functionality.
+
+Do not use hardcoded production data.
+
+Do not create an application tracker.
+
+Do not process student applications.
+
+Do not invent job information.
+
+Do not invent salary, deadline, eligibility or company information.
+
+Do not claim an opportunity is verified unless it has actually passed the configured verification process.
+
+When information is unavailable, display:
+
+"Not specified"
+
+or
+
+"Not available"
+
+Start by generating:
+
+A. Complete system architecture
+B. Folder structure
+C. Database ER diagram
+D. Database schema
+E. API specification
+F. Frontend route map
+G. Admin workflow
+H. Data ingestion workflow
+I. AI extraction workflow
+J. Security architecture
+K. SEO architecture
+L. Deployment architecture
+
+Then implement Phase 1.
+
+Build everything as a connected production-grade application rather than a collection of disconnected demo screens.

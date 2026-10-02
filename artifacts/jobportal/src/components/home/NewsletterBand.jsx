@@ -13,10 +13,10 @@ export default function NewsletterBand() {
               <Sparkles className="h-3.5 w-3.5" /> Weekly drop
             </div>
             <h2 className="mt-4 text-3xl md:text-4xl font-extrabold tracking-tight">
-              The 5 best new courses, every Friday.
+              New opportunities, in one weekly update.
             </h2>
             <p className="mt-3 text-base opacity-80 leading-relaxed">
-              Hand-picked by our editors. No spam, no fluff — unsubscribe in one click. Join 80,000+ learners.
+              Keep up with jobs, internships and early-career programs. Newsletter delivery is not configured in this demo.
             </p>
           </div>
           <div>

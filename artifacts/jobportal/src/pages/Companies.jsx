@@ -13,15 +13,15 @@ export default function Companies() {
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-10">
-          <h1 className="text-3xl md:text-4xl font-bold">Browse providers</h1>
-          <p className="mt-2 text-muted-foreground">Discover {companies.length}+ instructors and academies running cohorts on Connect2Code.</p>
+          <h1 className="text-3xl md:text-4xl font-bold">Browse companies</h1>
+          <p className="mt-2 text-muted-foreground">Explore organizations represented in illustrative LaunchGrid listings. Company details are not independently verified.</p>
           <div className="mt-6 max-w-xl">
             <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
               <Search className="h-5 w-5 text-muted-foreground" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search provider or focus area"
+                placeholder="Search a company"
                 className="flex-1 bg-transparent outline-none text-sm"
               />
             </div>
@@ -32,7 +32,7 @@ export default function Companies() {
       <div className="mx-auto max-w-7xl px-4 md:px-8 py-10">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((c) => (
-            <Link key={c.id} href={`/providers/${c.id}`}>
+            <Link key={c.id} href={`/companies/${c.id}`}>
               <article className="hover-elevate rounded-xl border border-border bg-card p-5 transition-all hover:border-primary/30 hover:shadow-md h-full">
                 <div className="flex items-start gap-4">
                   <CompanyLogo company={c} size="lg" />
@@ -51,7 +51,7 @@ export default function Companies() {
                 </div>
                 <p className="mt-4 text-sm text-muted-foreground line-clamp-2">{c.about}</p>
                 <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-                  <BookOpen className="h-4 w-4" /> {c.openJobs} courses available
+                  <BookOpen className="h-4 w-4" /> {c.openJobs} sample listing
                 </div>
               </article>
             </Link>

@@ -35,7 +35,7 @@ export default function Contact() {
     } catch {
       /* ignore */
     }
-    toast({ title: "Message sent!", description: "We'll get back to you within 24 hours." });
+    toast({ title: "Demo form completed", description: "Saved in this browser only. No message was sent." });
     setDone(true);
     reset();
   }
@@ -45,9 +45,9 @@ export default function Contact() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Get in touch"
-        title="We'd love to hear from you."
-        subtitle="Whether it's a question about a course, a partnership idea, or feedback on the platform — drop us a line."
+        eyebrow="Contact"
+        title="Contact LaunchGrid"
+        subtitle="Questions about jobs and internships, or feedback on this demo? Use the preview form below."
       />
 
       <section className="mx-auto max-w-6xl px-4 md:px-8 py-12">
@@ -58,14 +58,14 @@ export default function Contact() {
                 <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-100 grid place-items-center">
                   <CheckCircle2 className="h-7 w-7 text-emerald-600" />
                 </div>
-                <h2 className="mt-5 text-2xl font-bold">Message received!</h2>
-                <p className="mt-2 text-muted-foreground">We'll be in touch within 24 hours.</p>
-                <Button className="mt-6" variant="outline" onClick={() => setDone(false)}>Send another message</Button>
+                <h2 className="mt-5 text-2xl font-bold">Contact form preview complete</h2>
+                <p className="mt-2 text-muted-foreground">Saved in this browser only. No message was sent and contact delivery is not configured.</p>
+                <Button className="mt-6" variant="outline" onClick={() => setDone(false)}>Preview another message</Button>
               </div>
             ) : (
               <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
                 <h2 className="text-xl font-bold inline-flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5 text-primary" /> Send us a message
+                  <MessageSquare className="h-5 w-5 text-primary" /> Contact form preview
                 </h2>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
@@ -100,7 +100,7 @@ export default function Contact() {
                   </div>
                 </div>
                 <Button type="submit" disabled={isSubmitting} size="lg" className="bg-primary text-primary-foreground gap-2">
-                  <Send className="h-4 w-4" /> {isSubmitting ? "Sending..." : "Send message"}
+                  <Send className="h-4 w-4" /> {isSubmitting ? "Saving..." : "Preview form"}
                 </Button>
               </form>
             )}
@@ -108,9 +108,9 @@ export default function Contact() {
 
           <aside className="space-y-4">
             {[
-              { icon: Mail, title: "Email us", lines: ["hello@connect2code.in", "support@connect2code.in"] },
-              { icon: Phone, title: "Call us", lines: ["+91 80 4000 1234", "Mon–Fri · 10am–7pm IST"] },
-              { icon: MapPin, title: "Visit us", lines: ["Indiqube Wilshire, 3rd floor", "Koramangala, Bangalore 560034"] },
+              { icon: Mail, title: "Email", lines: ["Contact address not provided", "Email delivery not configured"] },
+              { icon: Phone, title: "Phone", lines: ["Phone number not provided", "Support hours not specified"] },
+              { icon: MapPin, title: "Office", lines: ["Office address not provided", "Company location not specified"] },
             ].map((c) => (
               <div key={c.title} className="rounded-xl border border-border bg-card p-5">
                 <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">

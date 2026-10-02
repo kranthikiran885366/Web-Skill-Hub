@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "JobPortal — Naukri-style Job Search"
+title = "LaunchGrid — Job & Internship Discovery"
 version = "1.0.0"
 id = "artifacts/jobportal"
 router = "path"

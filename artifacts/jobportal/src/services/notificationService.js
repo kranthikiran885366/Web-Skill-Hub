@@ -3,20 +3,8 @@ import { read, write } from "./storage.js";
 const KEY_NOTIFS = "notifications";
 const KEY_READ = "notifications:read";
 
-const seedNotifications = [
-  { id: "n_seed_1", title: "New cohort opens Monday", body: "Full-Stack Bootcamp · 12 seats left.", href: "/courses/c1", at: -2 },
-  { id: "n_seed_2", title: "Free Python crash course", body: "Just launched by GeeksforGeeks. Save your spot.", href: "/courses/c14", at: -8 },
-  { id: "n_seed_3", title: "Welcome to Connect2Code 👋", body: "Browse 900+ courses across 8 categories.", href: "/courses", at: -24 },
-];
-
-function hoursAgo(h) {
-  return new Date(Date.now() + h * 60 * 60 * 1000).toISOString();
-}
-
 export function listNotifications() {
-  const stored = read(KEY_NOTIFS, []);
-  const seeded = seedNotifications.map((n) => ({ ...n, at: hoursAgo(n.at) }));
-  return [...stored, ...seeded];
+  return read(KEY_NOTIFS, []);
 }
 
 export function unreadCount() {

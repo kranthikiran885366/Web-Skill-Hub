@@ -42,7 +42,7 @@ export default function Signup() {
     try {
       const u = signup({ name: values.name, email: values.email, password: values.password, role: values.role });
       toast({ title: `Welcome, ${u.name.split(" ")[0]}!`, description: "Your account is ready." });
-      setLocation(values.role === "recruiter" ? "/dashboard" : "/courses");
+      setLocation(values.role === "recruiter" ? "/dashboard" : "/jobs");
     } catch (err) {
       setError("email", { message: err.message });
       toast({ title: "Couldn't sign up", description: err.message, variant: "destructive" });
@@ -57,14 +57,14 @@ export default function Signup() {
           <div aria-hidden className="absolute bottom-0 right-0 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
           <div className="relative max-w-md">
             <Logo size="xl" showText={false} />
-            <h2 className="mt-6 text-3xl font-bold">Join Connect2Code in 30 seconds</h2>
-            <p className="mt-3 text-muted-foreground">Create your free account and unlock smart course matches, enrolment tracking and curated provider insights.</p>
+            <h2 className="mt-6 text-3xl font-bold">Join LaunchGrid</h2>
+            <p className="mt-3 text-muted-foreground">Save opportunities or access the employer demo. Applications always go to the employer’s original page.</p>
             <ul className="mt-6 space-y-2.5 text-sm">
               {[
-                "Enrol in hundreds of courses with one profile",
-                "Save courses and revisit them anytime",
-                "Get notified when providers launch new cohorts",
-                "Instructors: publish your first course free",
+                "Explore jobs, internships and early-career roles",
+                "Save opportunities to revisit them later",
+                "Check eligibility and source details",
+                "Employers: add a role with its official application URL",
               ].map((p) => (
                 <li key={p} className="flex items-start gap-2">
                   <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
@@ -81,7 +81,7 @@ export default function Signup() {
               <Logo size="md" />
             </div>
             <h1 className="text-3xl font-bold">Create your account</h1>
-            <p className="mt-2 text-muted-foreground text-sm">Free forever for learners.</p>
+            <p className="mt-2 text-muted-foreground text-sm">Create a LaunchGrid account.</p>
 
             <div className="mt-8 grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/40 p-1.5">
               <button
@@ -89,14 +89,14 @@ export default function Signup() {
                 onClick={() => setValue("role", "seeker", { shouldValidate: true })}
                 className={`rounded-lg py-3 text-sm font-medium transition-all flex items-center justify-center gap-2 ${role === "seeker" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
-                <GraduationCap className="h-4 w-4" /> Learner
+                <GraduationCap className="h-4 w-4" /> Job seeker
               </button>
               <button
                 type="button"
                 onClick={() => setValue("role", "recruiter", { shouldValidate: true })}
                 className={`rounded-lg py-3 text-sm font-medium transition-all flex items-center justify-center gap-2 ${role === "recruiter" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
-                <Presentation className="h-4 w-4" /> Instructor
+                <Presentation className="h-4 w-4" /> Employer
               </button>
             </div>
 

@@ -35,7 +35,7 @@ export default function NewsletterForm({ variant = "default" }) {
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 flex items-center gap-2 text-sm text-emerald-800">
         <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-        <span>You're on the list. We'll send you the best new courses every Friday.</span>
+        <span>Subscription saved in this browser. Email delivery is not configured in this demo.</span>
       </div>
     );
   }
@@ -72,7 +72,7 @@ export default function NewsletterForm({ variant = "default" }) {
       <div className="flex flex-col sm:flex-row gap-2">
         <Input
           type="email"
-          placeholder="Get weekly course picks · you@example.com"
+          placeholder="Email for opportunity updates · you@example.com"
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);

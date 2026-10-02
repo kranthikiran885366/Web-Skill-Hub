@@ -20,8 +20,8 @@ export function createJob(job) {
   const newJob = {
     ...job,
     id: "u_" + Date.now().toString(36),
-    postedAt: new Date().toISOString(),
-    applicants: 0,
+    postedAt: null,
+    applicants: null,
   };
   write(KEY_USER_JOBS, [newJob, ...userJobs]);
   return newJob;
@@ -51,11 +51,12 @@ export function filterJobs(jobs, filters) {
     if (filters.categories?.length && !filters.categories.includes(j.category)) return false;
     if (filters.companies?.length && !filters.companies.includes(j.companyId)) return false;
     if (filters.duration != null) {
-      const d = filters.duration;
-      if (j.experience.max < d[0] || j.experience.min > d[1]) return false;
+      const [minYears, maxYears] = filters.duration;
+      const constrained = minYears > 0 || maxYears < 24;
+      if (constrained && (!j.experience || j.experience.max < minYears || j.experience.min > maxYears)) return false;
     }
-    if (filters.freeOnly && j.salary.max > 0) return false;
-    if (filters.priceMax != null && j.salary.min > filters.priceMax) return false;
+    if (filters.salarySpecifiedOnly && !j.salary?.max) return false;
+    if (filters.salaryMax != null && j.salary?.min > filters.salaryMax) return false;
     return true;
   });
 }
@@ -63,13 +64,26 @@ export function filterJobs(jobs, filters) {
 export function sortJobs(jobs, sortBy) {
   const sorted = [...jobs];
   if (sortBy === "recent") {
-    sorted.sort((a, b) => new Date(b.postedAt) - new Date(a.postedAt));
+    sorted.sort((a, b) => {
+      if (!a.postedAt && !b.postedAt) return 0;
+      if (!a.postedAt) return 1;
+      if (!b.postedAt) return -1;
+      return new Date(b.postedAt) - new Date(a.postedAt);
+    });
   } else if (sortBy === "price_low") {
     sorted.sort((a, b) => a.salary.min - b.salary.min);
   } else if (sortBy === "price_high") {
     sorted.sort((a, b) => b.salary.max - a.salary.max);
   } else if (sortBy === "popular") {
-    sorted.sort((a, b) => b.applicants - a.applicants);
+    sorted.sort((a, b) => (b.applicants ?? -1) - (a.applicants ?? -1));
+  } else if (sortBy === "deadline") {
+    sorted.sort((a, b) => {
+      if (!a.deadline) return 1;
+      if (!b.deadline) return -1;
+      return new Date(a.deadline) - new Date(b.deadline);
+    });
+  } else if (sortBy === "salary_high") {
+    sorted.sort((a, b) => (b.salary?.max || -1) - (a.salary?.max || -1));
   }
   return sorted;
 }

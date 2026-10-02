@@ -5,22 +5,22 @@ const sections = [
   {
     title: "What we collect",
     body:
-      "Account info (name, email, password — hashed), profile details you choose to share, enrolment and progress data, payment metadata (we never store card numbers), and standard analytics like device type and pages visited.",
+      "This demo's complete personal-data inventory has not been supplied. Confirm all data collected by the deployed app before publishing this policy.",
   },
   {
     title: "How we use it",
     body:
-      "To run the service, recommend relevant courses, communicate updates, process payments, and improve the platform. We never sell your personal data to third parties.",
+      "Saved opportunities are available in the app. Any other data use, analytics, marketing or sharing purpose must be documented by the service operator.",
   },
   {
     title: "Who we share with",
     body:
-      "Course providers receive your name and progress when you enrol in their course. Trusted infrastructure partners (hosting, email, analytics) handle data on our behalf under strict data-protection contracts.",
+      "LaunchGrid does not submit or track job applications. Third-party processors and any data sharing arrangements have not been specified for this demo.",
   },
   {
     title: "Your rights",
     body:
-      "You can access, correct, export or delete your personal data at any time from your profile settings or by emailing privacy@connect2code.in. We respond within 30 days.",
+      "Privacy request procedures and contact details have not been provided. Add the service operator's verified process before launch.",
   },
   {
     title: "Data retention",
@@ -35,7 +35,7 @@ const sections = [
   {
     title: "Children",
     body:
-      "Connect2Code is not intended for children under 13. Accounts found to belong to children under 13 will be removed.",
+      "Age requirements and account-removal procedures have not been specified. The service operator should set and publish them before launch.",
   },
   {
     title: "Updates",
@@ -45,7 +45,7 @@ const sections = [
   {
     title: "Contact us",
     body:
-      "Privacy questions? Email privacy@connect2code.in or write to our DPO at Connect2Code, Indiqube Wilshire, Koramangala, Bangalore 560034.",
+      "A privacy contact address has not been provided. Add a verified contact before publishing this page.",
   },
 ];
 
@@ -55,7 +55,7 @@ export default function Privacy() {
       <PageHeader eyebrow="Legal" title="Privacy Policy" subtitle="Last updated April 1, 2026" />
       <article className="mx-auto max-w-3xl px-4 md:px-8 py-12">
         <p className="text-muted-foreground leading-relaxed">
-          Your trust is the foundation of Connect2Code. This policy explains what we collect, how we use it, and the choices you have.
+          Privacy policy details for LaunchGrid have not been provided. This draft is a placeholder and must be completed before launch.
         </p>
         <div className="mt-8 space-y-6">
           {sections.map((s) => (

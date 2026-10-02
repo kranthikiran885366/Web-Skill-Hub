@@ -6,36 +6,36 @@ import Logo from "@/components/common/Logo.jsx";
 import { GraduationCap, Heart, Rocket, Shield, Target, Users, ArrowRight } from "lucide-react";
 
 const values = [
-  { icon: Heart, title: "Learner-first", body: "Every product decision starts with: does this make a learner's life easier?" },
-  { icon: Shield, title: "Vetted quality", body: "We hand-pick providers and review every course before it goes live." },
-  { icon: Rocket, title: "Outcomes that compound", body: "Real projects, real mentors, real career outcomes — not certificates collecting dust." },
-  { icon: Target, title: "Made for India", body: "Pricing, payments, languages and timings designed for learners across Bharat." },
+  { icon: Heart, title: "Find opportunities", body: "Search jobs, internships and early-career roles in one place." },
+  { icon: Shield, title: "Show what is known", body: "Eligibility, salary and deadlines stay unspecified unless the source provides them." },
+  { icon: Rocket, title: "Apply with the employer", body: "LaunchGrid discovery does not submit applications; the employer's original page does." },
+  { icon: Target, title: "Clear source status", body: "Sample listings are labelled illustrative and unverified until checked." },
 ];
 
 const team = [
-  { name: "Aman Verma", role: "Co-founder & CEO", bio: "Ex-Razorpay engineering lead.", color: "bg-orange-500", initials: "AV" },
-  { name: "Priya Sharma", role: "Co-founder & CTO", bio: "Ex-Flipkart, ex-Atlassian.", color: "bg-indigo-600", initials: "PS" },
-  { name: "Karthik Rao", role: "Head of Curriculum", bio: "20+ years building developer programs.", color: "bg-emerald-600", initials: "KR" },
-  { name: "Meera D.", role: "Head of Design", bio: "Built design systems at CRED & Swiggy.", color: "bg-rose-600", initials: "MD" },
+  { name: "Discover", role: "Search opportunities", bio: "Browse job and internship listings by role, company and location.", color: "bg-orange-500", initials: "01" },
+  { name: "Review", role: "Check the details", bio: "See known requirements and clearly marked information gaps.", color: "bg-indigo-600", initials: "02" },
+  { name: "Verify", role: "Use the source", bio: "Confirm listing status and eligibility on the employer's official page.", color: "bg-emerald-600", initials: "03" },
+  { name: "Apply", role: "Continue with employer", bio: "Applications are handled on the employer's original page, not in LaunchGrid.", color: "bg-rose-600", initials: "04" },
 ];
 
 const milestones = [
-  { year: "2022", text: "Connect2Code is born in a Koramangala garage." },
-  { year: "2023", text: "First 100 cohorts shipped. 25,000 learners onboarded." },
-  { year: "2024", text: "Crossed 1M active learners and 180+ provider partners." },
-  { year: "2025", text: "Launched live cohorts across 12 Indian cities." },
+  { year: "01", text: "Discover job, internship and early-career opportunities." },
+  { year: "02", text: "Review the listed role, location and eligibility information." },
+  { year: "03", text: "Check current details on the employer's official source." },
+  { year: "04", text: "Apply directly on the employer's original page." },
 ];
 
 export default function About() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Our story"
-        title="The fastest way to learn the skills that move careers."
-        subtitle="Connect2Code is India's most trusted home for developer education — built by engineers, for the next generation of engineers."
+        eyebrow="Every Opportunity. One Grid."
+        title="Find a clearer path to your next opportunity."
+        subtitle="LaunchGrid helps people discover jobs, internships and early-career roles. This demo uses illustrative listings that have not been independently verified."
       >
         <div className="flex items-center justify-center gap-3 flex-wrap">
-          <Link href="/courses"><Button size="lg" className="bg-primary text-primary-foreground">Browse courses</Button></Link>
+          <Link href="/jobs"><Button size="lg" className="bg-primary text-primary-foreground">Browse opportunities</Button></Link>
           <Link href="/contact"><Button size="lg" variant="outline">Talk to us</Button></Link>
         </div>
       </PageHeader>
@@ -43,19 +43,19 @@ export default function About() {
       <section className="mx-auto max-w-7xl px-4 md:px-8 py-16">
         <div className="grid md:grid-cols-3 gap-8 items-center">
           <div className="md:col-span-2">
-            <p className="text-sm font-semibold text-primary uppercase tracking-wider">Why we exist</p>
-            <h2 className="mt-3 text-3xl md:text-4xl font-bold">Education that pays you back.</h2>
+            <p className="text-sm font-semibold text-primary uppercase tracking-wider">What LaunchGrid does</p>
+            <h2 className="mt-3 text-3xl md:text-4xl font-bold">Opportunity discovery, not application processing.</h2>
             <p className="mt-4 text-muted-foreground leading-relaxed">
-              Most online learning is built around content. Ours is built around outcomes. We obsess over whether learners actually grow — in skill, in confidence, and in their careers — and we're not afraid to remove courses that don't deliver. We started Connect2Code because we believed Indian learners deserved the best of global education at a price that meets them where they are.
+              LaunchGrid is designed to bring jobs, internships and early-career openings into one place. Listings should make eligibility, deadlines, compensation and source information clear—and say when a detail has not been supplied.
             </p>
             <p className="mt-3 text-muted-foreground leading-relaxed">
-              Today, we work with 180+ providers across India — from indie instructors to industry-leading academies — and over 1.2M active learners trust us with their next move.
+              This app is a demo. Its sample listings and company details are unverified, and employer application links have not been configured. No application is submitted or tracked here.
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-secondary/10 p-8 text-center">
             <Logo size="xl" showText={false} className="justify-center" />
-            <p className="mt-5 text-lg font-bold">Made in Bangalore.</p>
-            <p className="text-sm text-muted-foreground mt-1">Built for learners across India.</p>
+            <p className="mt-5 text-lg font-bold">Every Opportunity. One Grid.</p>
+            <p className="text-sm text-muted-foreground mt-1">Discover here. Apply with the employer.</p>
           </div>
         </div>
       </section>
@@ -83,14 +83,14 @@ export default function About() {
       <section className="mx-auto max-w-7xl px-4 md:px-8 py-16">
         <div className="text-center">
           <p className="text-sm font-semibold text-primary uppercase tracking-wider">By the numbers</p>
-          <h2 className="mt-3 text-3xl md:text-4xl font-bold">A community building together.</h2>
+            <h2 className="mt-3 text-3xl md:text-4xl font-bold">What this demo contains.</h2>
         </div>
         <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { value: "1.2M+", label: "Active learners" },
-            { value: "180+", label: "Provider partners" },
-            { value: "900+", label: "Live courses" },
-            { value: "96%", label: "Learner satisfaction" },
+            { value: "18", label: "Illustrative listings" },
+            { value: "18", label: "Company names shown" },
+            { value: "0", label: "Verified live roles" },
+            { value: "0", label: "Official application links configured" },
           ].map((s) => (
             <div key={s.label} className="rounded-xl border border-border bg-card p-6 text-center">
               <p className="text-3xl md:text-4xl font-extrabold text-primary">{s.value}</p>
@@ -104,7 +104,7 @@ export default function About() {
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <div className="text-center">
             <p className="text-sm font-semibold text-primary uppercase tracking-wider">Our journey</p>
-            <h2 className="mt-3 text-3xl md:text-4xl font-bold">From garage to nationwide.</h2>
+            <h2 className="mt-3 text-3xl md:text-4xl font-bold">How it works.</h2>
           </div>
           <ol className="mt-12 max-w-2xl mx-auto space-y-6">
             {milestones.map((m) => (
@@ -119,8 +119,8 @@ export default function About() {
 
       <section className="mx-auto max-w-7xl px-4 md:px-8 py-16">
         <div className="text-center">
-          <p className="text-sm font-semibold text-primary uppercase tracking-wider">The team</p>
-          <h2 className="mt-3 text-3xl md:text-4xl font-bold">Built by people who care.</h2>
+          <p className="text-sm font-semibold text-primary uppercase tracking-wider">Using LaunchGrid</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold">From search to the employer's page.</h2>
         </div>
         <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {team.map((m) => (
@@ -139,11 +139,11 @@ export default function About() {
           <div aria-hidden className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
           <div aria-hidden className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
           <Users className="relative mx-auto h-10 w-10" />
-          <h2 className="relative mt-4 text-2xl md:text-3xl font-bold">Ready to find your next course?</h2>
-          <p className="relative mt-3 text-base opacity-90">Join 1.2M+ learners building careers on Connect2Code.</p>
+          <h2 className="relative mt-4 text-2xl md:text-3xl font-bold">Ready to explore opportunities?</h2>
+          <p className="relative mt-3 text-base opacity-90">Browse illustrative listings. Confirm details with the employer.</p>
           <div className="relative mt-7 flex items-center justify-center gap-3 flex-wrap">
-            <Link href="/courses"><Button size="lg" className="bg-white text-primary hover:bg-white/90 gap-2">Browse Courses <ArrowRight className="h-4 w-4" /></Button></Link>
-            <Link href="/signup"><Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white gap-2"><GraduationCap className="h-4 w-4" /> Join Free</Button></Link>
+            <Link href="/jobs"><Button size="lg" className="bg-white text-primary hover:bg-white/90 gap-2">Browse Opportunities <ArrowRight className="h-4 w-4" /></Button></Link>
+            <Link href="/signup"><Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white gap-2"><GraduationCap className="h-4 w-4" /> Create account</Button></Link>
           </div>
         </div>
       </section>

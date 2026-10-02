@@ -2,11 +2,7 @@ import PageShell from "@/components/layout/PageShell.jsx";
 import PageHeader from "@/components/common/PageHeader.jsx";
 
 const cookies = [
-  { name: "session_id", purpose: "Keeps you signed in across pages", duration: "Session", type: "Essential" },
-  { name: "c2c_csrf", purpose: "Protects against cross-site request forgery", duration: "1 year", type: "Essential" },
-  { name: "c2c_prefs", purpose: "Remembers your UI preferences (theme, view density)", duration: "1 year", type: "Functional" },
-  { name: "_ga / _ga_*", purpose: "Anonymous analytics — page views and aggregate trends", duration: "2 years", type: "Analytics" },
-  { name: "c2c_attribution", purpose: "Tracks which provider partner referred you", duration: "30 days", type: "Marketing" },
+  { name: "Saved opportunities", purpose: "This demo stores saved-list identifiers in the current browser.", duration: "Until browser data is cleared", type: "Browser storage" },
 ];
 
 export default function Cookies() {
@@ -14,18 +10,18 @@ export default function Cookies() {
     <PageShell>
       <PageHeader
         eyebrow="Legal"
-        title="Cookie Policy"
-        subtitle="We use cookies to keep the platform fast, secure, and tailored to you."
+        title="Cookies and browser storage"
+        subtitle="The complete production cookie inventory has not been provided. This demo stores saved opportunities in browser storage."
       />
       <article className="mx-auto max-w-3xl px-4 md:px-8 py-12 space-y-8">
         <section>
           <h2 className="text-lg font-bold">What is a cookie?</h2>
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            A cookie is a small text file placed on your device when you visit a website. Cookies are widely used to make websites work efficiently and to provide information to the site owners.
+            Cookies and browser storage are different mechanisms for keeping information in your browser. This demo's saved-opportunity list uses browser storage, not a configured email or marketing service.
           </p>
         </section>
         <section>
-          <h2 className="text-lg font-bold">Cookies we use</h2>
+          <h2 className="text-lg font-bold">Browser storage used in this demo</h2>
           <div className="mt-4 overflow-hidden rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
@@ -52,13 +48,13 @@ export default function Cookies() {
         <section>
           <h2 className="text-lg font-bold">Managing cookies</h2>
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            You can clear or block cookies at any time using your browser settings. Note that essential cookies are required for the platform to function — disabling them may break features like signing in.
+            You can clear browser storage in your browser settings. A production cookie and storage inventory should be reviewed and documented before launch.
           </p>
         </section>
         <section>
           <h2 className="text-lg font-bold">Questions?</h2>
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            Reach out at privacy@connect2code.in.
+            A privacy contact address has not been provided. Add a verified contact before launch.
           </p>
         </section>
       </article>

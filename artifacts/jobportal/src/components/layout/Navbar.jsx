@@ -1,9 +1,9 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ShoppingCart, Bell, BookOpen, LayoutDashboard, User, LogOut, Heart } from "lucide-react";
+import { Menu, X, Bookmark, Bell, BookOpen, LayoutDashboard, User, LogOut, Heart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth.js";
-import { useCart } from "@/hooks/useCart.js";
+import { useSavedJobs } from "@/hooks/useJobsData.js";
 import { useNotifications } from "@/hooks/useNotifications.js";
 import {
   DropdownMenu,
@@ -18,16 +18,16 @@ import Logo from "@/components/common/Logo.jsx";
 
 const navLinks = [
   { href: "/", label: "Home" },
-  { href: "/courses", label: "Courses" },
-  { href: "/providers", label: "Providers" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/jobs", label: "Jobs & Internships" },
+  { href: "/companies", label: "Companies" },
+  { href: "/employers", label: "For Employers" },
   { href: "/about", label: "About" },
 ];
 
 export default function Navbar() {
   const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
-  const { count } = useCart(user?.id);
+  const { ids: savedIds } = useSavedJobs(user?.id);
   const { items, unread, markRead } = useNotifications();
   const [open, setOpen] = useState(false);
 
@@ -78,12 +78,12 @@ export default function Navbar() {
           )}
           {user?.role === "seeker" && (
             <Link
-              href="/my-learning"
+              href="/wishlist"
               className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                location.startsWith("/my-learning") ? "text-primary" : "text-foreground/70 hover:text-foreground"
+                location.startsWith("/wishlist") ? "text-primary" : "text-foreground/70 hover:text-foreground"
               }`}
             >
-              My Learning
+              Saved Opportunities
             </Link>
           )}
         </nav>
@@ -126,12 +126,12 @@ export default function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Link href="/cart" aria-label="Cart">
+          <Link href="/wishlist" aria-label="Saved opportunities">
             <button className="relative grid h-10 w-10 place-items-center rounded-full hover-elevate border border-transparent hover:border-border">
-              <ShoppingCart className="h-5 w-5 text-foreground/70" />
-              {count > 0 && (
+              <Bookmark className="h-5 w-5 text-foreground/70" />
+              {savedIds?.length > 0 && (
                 <span className="absolute top-1.5 right-1.5 grid h-4 min-w-4 px-1 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
-                  {count}
+                  {savedIds.length}
                 </span>
               )}
             </button>
@@ -140,8 +140,8 @@ export default function Navbar() {
           {user ? (
             <>
               {user.role === "recruiter" ? (
-                <Link href="/create-course">
-                  <Button className="bg-primary text-primary-foreground hover:opacity-90 ml-1">Create Course</Button>
+                <Link href="/post-opportunity">
+                  <Button className="bg-primary text-primary-foreground hover:opacity-90 ml-1">Post Opportunity</Button>
                 </Link>
               ) : null}
               <DropdownMenu>
@@ -166,16 +166,13 @@ export default function Navbar() {
                   </DropdownMenuItem>
                   {user.role === "seeker" ? (
                     <>
-                      <DropdownMenuItem onClick={() => setLocation("/my-learning")}>
-                        <BookOpen className="h-4 w-4 mr-2" /> My learning
-                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setLocation("/wishlist")}>
-                        <Heart className="h-4 w-4 mr-2" /> Wishlist
+                        <Heart className="h-4 w-4 mr-2" /> Saved opportunities
                       </DropdownMenuItem>
                     </>
                   ) : (
                     <DropdownMenuItem onClick={() => setLocation("/dashboard")}>
-                      <LayoutDashboard className="h-4 w-4 mr-2" /> Instructor dashboard
+                      <LayoutDashboard className="h-4 w-4 mr-2" /> Employer dashboard
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
@@ -216,13 +213,10 @@ export default function Navbar() {
               </Link>
             )}
             {user?.role === "seeker" && (
-              <Link href="/my-learning" className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
-                My learning
+              <Link href="/wishlist" className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
+                Saved opportunities
               </Link>
             )}
-            <Link href="/cart" className="block rounded-md px-3 py-2 text-sm font-medium hover-elevate">
-              Cart {count > 0 && <span className="ml-1 text-primary font-bold">({count})</span>}
-            </Link>
             <div className="pt-2 border-t border-border space-y-2">
               {user ? (
                 <>
@@ -230,8 +224,8 @@ export default function Navbar() {
                     <Button variant="outline" className="w-full">My profile</Button>
                   </Link>
                   {user.role === "recruiter" && (
-                    <Link href="/create-course">
-                      <Button className="w-full bg-primary text-primary-foreground">Create a Course</Button>
+                    <Link href="/post-opportunity">
+                      <Button className="w-full bg-primary text-primary-foreground">Post an Opportunity</Button>
                     </Link>
                   )}
                   <Button variant="outline" className="w-full" onClick={handleLogout}>Sign out</Button>

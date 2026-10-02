@@ -8,7 +8,7 @@ import { Star, MapPin, Building2, Users, BookOpen, ArrowLeft, CheckCircle2 } fro
 import { Button } from "@/components/ui/button";
 
 export default function CompanyDetail() {
-  const [, params] = useRoute("/providers/:id");
+  const [, params] = useRoute("/companies/:id");
   const company = companies.find((c) => c.id === params?.id);
   const allJobs = useJobs();
 
@@ -16,8 +16,8 @@ export default function CompanyDetail() {
     return (
       <PageShell>
         <div className="mx-auto max-w-3xl px-4 py-24 text-center">
-          <h1 className="text-2xl font-bold">Provider not found</h1>
-          <Link href="/providers"><Button className="mt-6">Browse all providers</Button></Link>
+          <h1 className="text-2xl font-bold">Company not found</h1>
+          <Link href="/companies"><Button className="mt-6">Browse companies</Button></Link>
         </div>
       </PageShell>
     );
@@ -29,8 +29,8 @@ export default function CompanyDetail() {
     <PageShell>
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-10">
-          <Link href="/providers" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary gap-1.5 mb-5">
-            <ArrowLeft className="h-4 w-4" /> All providers
+          <Link href="/companies" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary gap-1.5 mb-5">
+            <ArrowLeft className="h-4 w-4" /> All companies
           </Link>
           <div className="flex flex-col md:flex-row md:items-center gap-6">
             <CompanyLogo company={company} size="xl" />
@@ -38,10 +38,10 @@ export default function CompanyDetail() {
               <h1 className="text-3xl md:text-4xl font-bold">{company.name}</h1>
               <p className="mt-1 text-muted-foreground">{company.industry}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5"><Star className="h-4 w-4 fill-amber-500 text-amber-500" /> {company.rating} learner rating</span>
+                <span className="inline-flex items-center gap-1.5">{company.industry}</span>
                 <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4" /> {company.headquarters}</span>
                 <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4" /> {company.size}</span>
-                <span className="inline-flex items-center gap-1.5"><BookOpen className="h-4 w-4" /> {openings.length} live courses</span>
+                <span className="inline-flex items-center gap-1.5"><BookOpen className="h-4 w-4" /> {openings.length} illustrative listings</span>
               </div>
             </div>
           </div>
@@ -56,11 +56,11 @@ export default function CompanyDetail() {
           </section>
 
           <section>
-            <h2 className="text-xl font-bold">Available courses ({openings.length})</h2>
+            <h2 className="text-xl font-bold">Sample opportunities ({openings.length})</h2>
             <div className="mt-4 grid gap-4">
               {openings.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-                  No courses live right now. Check back soon.
+                  No sample opportunities are listed for this company.
                 </div>
               ) : (
                 openings.map((j) => <JobCard key={j.id} job={j} compact />)
@@ -71,7 +71,7 @@ export default function CompanyDetail() {
 
         <aside>
           <div className="rounded-xl border border-border bg-card p-5 sticky top-20">
-            <h3 className="font-semibold">What learners say</h3>
+            <h3 className="font-semibold">Company information</h3>
             <ul className="mt-4 space-y-2.5">
               {company.culture.map((c) => (
                 <li key={c} className="flex items-start gap-2 text-sm text-muted-foreground">

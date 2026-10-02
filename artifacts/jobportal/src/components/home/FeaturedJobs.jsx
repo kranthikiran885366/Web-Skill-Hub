@@ -13,13 +13,13 @@ export default function FeaturedJobs() {
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="flex items-end justify-between flex-wrap gap-4">
           <div className="max-w-xl">
-            <p className="text-sm font-semibold text-primary uppercase tracking-wide">Hand-picked for you</p>
-            <h2 className="mt-3 text-3xl md:text-4xl font-bold">Featured courses this week</h2>
-            <p className="mt-2 text-muted-foreground">Recently launched tracks from the most exciting instructors in India.</p>
+            <p className="text-sm font-semibold text-primary uppercase tracking-wide">Explore what’s next</p>
+            <h2 className="mt-3 text-3xl md:text-4xl font-bold">Opportunity highlights</h2>
+            <p className="mt-2 text-muted-foreground">Illustrative roles across jobs, internships and graduate programs.</p>
           </div>
-          <Link href="/courses">
+          <Link href="/jobs">
             <Button variant="outline" className="gap-2">
-              View all courses <ArrowRight className="h-4 w-4" />
+              View all opportunities <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
         </div>

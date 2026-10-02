@@ -2,14 +2,12 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import SearchBar from "@/components/jobs/SearchBar.jsx";
 import { SiReact, SiGithub, SiGooglecloud, SiKubernetes, SiDocker, SiOpenjdk } from "react-icons/si";
-import { ArrowRight, GraduationCap } from "lucide-react";
-
-const c2cLogo = import.meta.env.BASE_URL + "connect2code-logo.png";
+import { ArrowRight, BriefcaseBusiness, Grid2X2 } from "lucide-react";
 
 const floatingLogos = [
   { Icon: SiReact, color: "#61dafb", className: "top-[12%] left-[6%] hidden md:block", size: 56, label: "React" },
-  { type: "image", src: c2cLogo, className: "top-[6%] left-[42%]", size: 52, label: "Connect2Code" },
-  { type: "image", src: c2cLogo, className: "top-[20%] right-[6%] hidden md:block", size: 60, label: "Connect2Code" },
+  { Icon: Grid2X2, color: "#7c3aed", className: "top-[6%] left-[42%]", size: 52, label: "LaunchGrid" },
+  { Icon: Grid2X2, color: "#7c3aed", className: "top-[20%] right-[6%] hidden md:block", size: 60, label: "LaunchGrid" },
   { Icon: SiGithub, color: "#181717", className: "top-[60%] left-[3%] hidden lg:block", size: 52, label: "GitHub" },
   { Icon: SiGooglecloud, color: "#4285F4", className: "top-[58%] right-[4%] hidden md:block", size: 48, label: "GCP" },
   { Icon: SiKubernetes, color: "#326ce5", className: "bottom-[8%] left-[14%] hidden lg:block", size: 44, label: "K8s" },
@@ -43,11 +41,7 @@ export default function Hero() {
           aria-label={l.label}
         >
           <div className="grid place-items-center bg-card rounded-2xl shadow-md border border-border" style={{ height: l.size, width: l.size }}>
-            {l.type === "image" ? (
-              <img src={l.src} alt={l.label} style={{ height: l.size * 0.7, width: l.size * 0.7 }} className="object-contain" />
-            ) : (
-              <l.Icon style={{ color: l.color, fontSize: l.size * 0.55 }} />
-            )}
+            <l.Icon style={{ color: l.color, fontSize: l.size * 0.55 }} />
           </div>
           <p className="mt-1 text-center text-[10px] font-medium text-muted-foreground">{l.label}</p>
         </div>
@@ -55,18 +49,18 @@ export default function Hero() {
 
       <div className="relative mx-auto max-w-5xl px-4 md:px-8 py-20 md:py-28 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
-          <GraduationCap className="h-3.5 w-3.5 text-primary" />
-          <span>900+ courses from India's best instructors</span>
+          <BriefcaseBusiness className="h-3.5 w-3.5 text-primary" />
+          <span>Illustrative jobs, internships & early-career roles</span>
         </div>
 
         <h1 className="mt-6 font-bold tracking-tight text-4xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05]">
-          Learn the <span className="bg-primary text-primary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[-1deg]">skills</span> that
+          Find your next <span className="bg-primary text-primary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[-1deg]">opportunity</span>
           <br />
-          power your <span className="bg-secondary text-secondary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[1deg]">career</span>
+          in one <span className="bg-secondary text-secondary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[1deg]">grid</span>
         </h1>
 
         <p className="mt-6 mx-auto max-w-2xl text-base md:text-lg text-muted-foreground">
-          The fastest way to discover live cohorts and self-paced courses from India's top engineering teams. Built for working professionals, students and career switchers.
+          Discover jobs, internships, graduate programs and campus opportunities. Check eligibility, see what is known, then apply directly through the employer.
         </p>
 
         <div className="mt-10 mx-auto max-w-3xl">
@@ -74,21 +68,22 @@ export default function Hero() {
         </div>
 
         <div className="mt-6 flex items-center justify-center flex-wrap gap-3">
-          <Link href="/courses">
+          <Link href="/jobs">
             <Button size="lg" className="bg-primary text-primary-foreground hover:opacity-90 px-7">
-              Explore Courses <ArrowRight className="ml-2 h-4 w-4" />
+              Explore Opportunities <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>
-          <Link href="/create-course">
+          <Link href="/employers">
             <Button size="lg" variant="outline" className="px-7">
-              Teach on Connect2Code
+              For Employers
             </Button>
           </Link>
         </div>
 
         <div className="mt-8 text-xs text-muted-foreground">
-          Popular searches: <span className="text-foreground/80">Full-Stack · DSA · Product Design · System Design · Machine Learning</span>
+          Popular searches: <span className="text-foreground/80">Software Engineer · Internship · Data Analyst · Remote · Freshers</span>
         </div>
+        <p className="mt-4 text-xs text-muted-foreground">Demo listings are illustrative and unverified; direct application links are not yet configured.</p>
       </div>
 
       <style>{`

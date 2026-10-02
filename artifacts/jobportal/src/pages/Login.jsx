@@ -50,7 +50,7 @@ export default function Login() {
           <div className="w-full max-w-md">
             <Logo size="md" />
             <h1 className="mt-8 text-3xl font-bold">Welcome back</h1>
-            <p className="mt-2 text-muted-foreground text-sm">Sign in to continue learning on Connect2Code.</p>
+            <p className="mt-2 text-muted-foreground text-sm">Sign in to save opportunities or manage employer demo listings.</p>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-4">
               <div>
@@ -117,11 +117,11 @@ export default function Login() {
           <div className="relative max-w-md text-center">
             <Logo size="xl" showText={false} className="justify-center" />
             <h2 className="mt-6 text-2xl font-bold">Your next skill is one click away</h2>
-            <p className="mt-3 text-muted-foreground">Save courses, track your enrolments, and get matched with tracks built for your goals.</p>
+            <p className="mt-3 text-muted-foreground">Explore illustrative listings and apply directly through employers when an official link is available.</p>
             <div className="mt-8 flex items-center justify-center gap-6 text-sm">
-              <div><p className="text-2xl font-bold text-primary">900+</p><p className="text-muted-foreground">Courses</p></div>
-              <div><p className="text-2xl font-bold text-primary">180+</p><p className="text-muted-foreground">Providers</p></div>
-              <div><p className="text-2xl font-bold text-primary">1.2M</p><p className="text-muted-foreground">Learners</p></div>
+              <div><p className="text-2xl font-bold text-primary">18</p><p className="text-muted-foreground">Sample listings</p></div>
+              <div><p className="text-2xl font-bold text-primary">0</p><p className="text-muted-foreground">Verified listings</p></div>
+              <div><p className="text-2xl font-bold text-primary">0</p><p className="text-muted-foreground">Application links supplied</p></div>
             </div>
           </div>
         </div>

@@ -16,7 +16,7 @@ export default function SearchBar({ initialQuery = "", initialLocation = "all", 
     if (query.trim()) params.set("q", query.trim());
     if (loc && loc !== "all") params.set("location", loc);
     const qs = params.toString();
-    setLocation("/courses" + (qs ? `?${qs}` : ""));
+    setLocation("/jobs" + (qs ? `?${qs}` : ""));
   }
 
   const isHero = variant === "hero";
@@ -30,7 +30,7 @@ export default function SearchBar({ initialQuery = "", initialLocation = "all", 
         <Search className="h-5 w-5 text-muted-foreground flex-shrink-0" />
         <input
           type="text"
-          placeholder="Course name, topic, or provider"
+          placeholder="Job title, company, skill, or keyword"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="flex-1 bg-transparent py-3 text-sm md:text-base outline-none placeholder:text-muted-foreground"
@@ -41,10 +41,10 @@ export default function SearchBar({ initialQuery = "", initialLocation = "all", 
         <MapPin className="h-5 w-5 text-muted-foreground flex-shrink-0" />
         <Select value={loc} onValueChange={setLoc}>
           <SelectTrigger className="border-0 shadow-none focus:ring-0 px-0 h-auto py-3 text-sm md:text-base">
-            <SelectValue placeholder="Format" />
+            <SelectValue placeholder="Location" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All formats</SelectItem>
+            <SelectItem value="all">All locations</SelectItem>
             {locations.map((l) => (
               <SelectItem key={l} value={l}>{l}</SelectItem>
             ))}
@@ -52,7 +52,7 @@ export default function SearchBar({ initialQuery = "", initialLocation = "all", 
         </Select>
       </div>
       <Button type="submit" size="lg" className="bg-primary text-primary-foreground hover:opacity-90 px-8">
-        Find Courses
+        Find Opportunities
       </Button>
     </form>
   );

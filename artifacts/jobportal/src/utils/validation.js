@@ -79,36 +79,65 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
-export const courseSchema = z
+const externalUrlSchema = z
+  .string()
+  .min(1, "An official application URL is required")
+  .url("Enter a valid URL")
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      const privateIp = /^(10\.|127\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+      return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password &&
+        host !== "localhost" && !host.endsWith(".localhost") && !privateIp && host !== "::1";
+    } catch {
+      return false;
+    }
+  }, "Use a public employer URL without credentials");
+
+export const opportunitySchema = z
   .object({
     title: z.string().min(8, "Title must be at least 8 characters").max(120, "Title is too long"),
-    company: z.string().min(2, "Provider name is required").max(80, "Provider name is too long"),
+    company: z.string().min(2, "Company name is required").max(80, "Company name is too long"),
     companyId: z.string().optional().or(z.literal("")),
     location: z.string().min(1, "Pick a location"),
-    workMode: z.enum(["Live", "Self-paced", "Hybrid"], { message: "Pick a format" }),
-    type: z.enum(["Course", "Bootcamp", "Workshop", "Certification"], { message: "Pick a program type" }),
-    level: z.enum(["Beginner", "Intermediate", "Advanced"], { message: "Pick a level" }),
+    workMode: z.enum(["On-site", "Remote", "Hybrid"], { message: "Pick a work mode" }),
+    type: z.enum(["Full-time", "Internship", "Graduate Program", "Research Internship", "Apprenticeship", "Hackathon"], { message: "Pick an opportunity type" }),
+    level: z.enum(["Freshers", "Students", "0–2 years", "Not specified"], { message: "Pick an experience group" }),
     category: z.string().min(1, "Pick a category"),
-    durationMin: z.coerce.number().int("Use a whole number").min(1, "Minimum is 1 week").max(104, "Maximum is 104 weeks"),
-    durationMax: z.coerce.number().int("Use a whole number").min(1, "Minimum is 1 week").max(104, "Maximum is 104 weeks"),
-    priceMin: z.coerce.number().min(0, "Price cannot be negative").max(500000, "Price cannot exceed ₹5,00,000"),
-    priceMax: z.coerce.number().min(0, "Price cannot be negative").max(500000, "Price cannot exceed ₹5,00,000"),
+    durationMin: z.coerce.number().int("Use a whole number").min(0, "Experience cannot be negative").max(50, "Maximum is 50 years"),
+    durationMax: z.coerce.number().int("Use a whole number").min(0, "Experience cannot be negative").max(50, "Maximum is 50 years"),
+    priceMin: z.coerce.number().min(0, "Salary cannot be negative").max(100000000, "Salary exceeds the supported range"),
+    priceMax: z.coerce.number().min(0, "Salary cannot be negative").max(100000000, "Salary exceeds the supported range"),
     skills: z
       .string()
-      .min(2, "Add at least one topic")
-      .refine((s) => s.split(",").map((x) => x.trim()).filter(Boolean).length >= 1, "Add at least one topic"),
+      .min(2, "Add at least one skill or qualification")
+      .refine((s) => s.split(",").map((x) => x.trim()).filter(Boolean).length >= 1, "Add at least one skill or qualification"),
     description: z.string().min(40, "Description must be at least 40 characters").max(2000, "Description is too long"),
     requirements: z
       .string()
-      .min(10, "Add at least one prerequisite")
-      .refine((s) => s.split("\n").map((x) => x.trim()).filter(Boolean).length >= 1, "Add at least one prerequisite"),
+      .min(10, "Add eligibility information or state that it is not specified")
+      .refine((s) => s.split("\n").map((x) => x.trim()).filter(Boolean).length >= 1, "Add at least one eligibility detail"),
+    applicationUrl: externalUrlSchema,
+    sourceUrl: z.string().max(2000, "URL is too long").refine((value) => {
+      if (!value) return true;
+      try {
+        const url = new URL(value);
+        return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password &&
+          url.hostname !== "localhost" && !url.hostname.endsWith(".localhost");
+      } catch {
+        return false;
+      }
+    }, "Enter a public source URL"),
+    deadline: z.string().optional().or(z.literal("")),
   })
   .refine((d) => d.durationMax >= d.durationMin, {
-    message: "Max duration must be greater than or equal to min duration",
+    message: "Maximum experience must be greater than or equal to minimum experience",
     path: ["durationMax"],
   })
   .refine((d) => d.priceMax >= d.priceMin, {
-    message: "Max price must be greater than or equal to min price",
+    message: "Maximum salary must be greater than or equal to minimum salary",
     path: ["priceMax"],
   });
 
