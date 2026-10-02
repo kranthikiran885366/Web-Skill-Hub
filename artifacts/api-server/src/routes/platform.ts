@@ -1,0 +1,50 @@
+import { Router, type Request, type Response } from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
+
+const router = Router();
+const secret = () => process.env.SESSION_SECRET || "development-only-secret";
+
+type AuthRequest = Request & { user?: { id: string; role: string } };
+function tokenFor(user: { id: string; role: string }) { return jwt.sign(user, secret(), { expiresIn: "7d", issuer: "web-skill-hub" }); }
+function auth(req: AuthRequest, res: Response, next: () => void): void {
+  const raw = req.headers.authorization?.replace("Bearer ", "") || req.cookies?.session;
+  if (!raw) { res.status(401).json({ message: "Authentication required" }); return; }
+  try { req.user = jwt.verify(raw, secret(), { issuer: "web-skill-hub" }) as { id: string; role: string }; next(); }
+  catch { res.status(401).json({ message: "Session expired" }); }
+}
+function admin(req: AuthRequest, res: Response, next: () => void): void { if (req.user?.role !== "admin") { res.status(403).json({ message: "Admin access required" }); return; } next(); }
+function id(value: string) { return ObjectId.isValid(value) ? new ObjectId(value) : null; }
+
+router.post("/auth/signup", async (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || typeof password !== "string" || password.length < 8) return res.status(400).json({ message: "Name, email and an 8-character password are required" });
+  const db = await getDb();
+  const normalized = String(email).trim().toLowerCase();
+  if (await db.collection("users").findOne({ email: normalized })) return res.status(409).json({ message: "Unable to create account with these details" });
+  const user = { name: String(name).trim(), email: normalized, passwordHash: await bcrypt.hash(password, 12), role: "seeker", createdAt: new Date(), updatedAt: new Date() };
+  const result = await db.collection("users").insertOne(user);
+  const safe = publicUser({ ...user, id: String(result.insertedId) });
+  res.status(201).json({ user: safe, token: tokenFor({ id: String(result.insertedId), role: "seeker" }) });
+});
+
+router.post("/auth/login", async (req, res) => {
+  const db = await getDb();
+  const user = await db.collection("users").findOne({ email: String(req.body?.email || "").trim().toLowerCase() });
+  if (!user || !(await bcrypt.compare(String(req.body?.password || ""), String(user.passwordHash))) ) return res.status(401).json({ message: "Invalid email or password" });
+  res.json({ user: publicUser({ ...user, id: String(user._id) }), token: tokenFor({ id: String(user._id), role: String(user.role) }) });
+});
+router.get("/auth/me", auth, async (req: AuthRequest, res) => { const user = await (await getDb()).collection("users").findOne({ _id: id(req.user!.id) }); res.json({ user: user ? publicUser({ ...user, id: String(user._id) }) : null }); });
+router.get("/auth/google", (_req, res) => { const params = new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID || "", redirect_uri: `${process.env.API_PUBLIC_URL || "http://localhost:3001"}/api/auth/google/callback`, response_type: "code", scope: "openid email profile", access_type: "offline" }); res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` }); });
+router.post("/auth/logout", (_req, res) => res.json({ ok: true }));
+
+router.get("/jobs", async (req, res) => { const db = await getDb(); const query = req.query.q ? { $text: { $search: String(req.query.q) }, status: "published" } : { status: "published" }; const jobs = await db.collection("jobs").find(query).sort({ createdAt: -1 }).limit(100).toArray(); res.json({ jobs: jobs.map((job) => publicDocument(job)) }); });
+router.get("/companies", async (_req, res) => { const companies = await (await getDb()).collection("companies").find({ status: { $ne: "archived" } }).sort({ name: 1 }).toArray(); res.json({ companies: companies.map((company) => publicDocument(company)) }); });
+router.get("/admin/overview", auth, admin, async (_req, res) => { const db = await getDb(); const [users, jobs, companies, applications] = await Promise.all([db.collection("users").countDocuments(), db.collection("jobs").countDocuments(), db.collection("companies").countDocuments(), db.collection("applications").countDocuments()]); res.json({ users, jobs, companies, applications }); });
+router.post("/admin/companies", auth, admin, async (req, res) => { const db = await getDb(); const company = { ...req.body, slug: String(req.body.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""), status: "active", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("companies").insertOne(company); res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) }); });
+router.post("/admin/jobs", auth, admin, async (req, res) => { const db = await getDb(); const job = { ...req.body, companyId: req.body.companyId, status: "published", createdAt: new Date(), updatedAt: new Date() }; const result = await db.collection("jobs").insertOne(job); res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) }); });
+router.patch("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); const result = await (await getDb()).collection("jobs").findOneAndUpdate({ _id: jobId }, { $set: { ...req.body, updatedAt: new Date() } }, { returnDocument: "after" }); res.json({ job: publicDocument(result) }); });
+router.delete("/admin/jobs/:jobId", auth, admin, async (req, res) => { const jobId = id(req.params.jobId); if (!jobId) return res.status(400).json({ message: "Invalid job id" }); await (await getDb()).collection("jobs").updateOne({ _id: jobId }, { $set: { status: "archived", updatedAt: new Date() } }); res.status(204).send(); });
+
+export default router;

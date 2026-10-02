@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/useAuth.js";
+import { startGoogleLogin } from "@/services/authService.js";
 import { useToast } from "@/hooks/use-toast";
 import { GraduationCap, Presentation, ArrowRight, Eye, EyeOff } from "lucide-react";
 import Logo from "@/components/common/Logo.jsx";
@@ -182,6 +183,8 @@ export default function Signup() {
                 {isSubmitting ? "Creating..." : <>Create account <ArrowRight className="h-4 w-4" /></>}
               </Button>
             </form>
+
+            <Button type="button" variant="outline" className="mt-6 w-full" onClick={() => startGoogleLogin().catch((error) => toast({ title: "Google sign-up unavailable", description: error.message, variant: "destructive" }))}>Continue with Google</Button>
 
             <p className="mt-6 text-sm text-muted-foreground text-center">
               Already have an account?{" "}

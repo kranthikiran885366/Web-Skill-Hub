@@ -1,63 +1,17 @@
-import { read, write, remove } from "./storage.js";
+const API_URL = import.meta.env.VITE_API_URL || "/api";
+const TOKEN_KEY = "jobportal:token";
 
-const KEY_USERS = "users";
-const KEY_CURRENT = "currentUser";
-
-function listUsers() {
-  return read(KEY_USERS, []);
+async function request(path, options = {}) {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) } });
+  const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.message || "Request failed");
+  return payload;
 }
 
-export function getCurrentUser() {
-  return read(KEY_CURRENT, null);
-}
-
-export function signup({ name, email, password, role }) {
-  const users = listUsers();
-  if (users.find((u) => u.email === email)) {
-    throw new Error("An account with this email already exists");
-  }
-  const user = {
-    id: "u_" + Date.now().toString(36),
-    name,
-    email,
-    password,
-    role: role || "seeker",
-    headline: "",
-    location: "",
-    skills: [],
-    experience: [],
-    education: [],
-    createdAt: new Date().toISOString(),
-  };
-  write(KEY_USERS, [...users, user]);
-  const { password: _pw, ...safe } = user;
-  write(KEY_CURRENT, safe);
-  return safe;
-}
-
-export function login({ email, password }) {
-  const users = listUsers();
-  const user = users.find((u) => u.email === email && u.password === password);
-  if (!user) throw new Error("Invalid email or password");
-  const { password: _pw, ...safe } = user;
-  write(KEY_CURRENT, safe);
-  return safe;
-}
-
-export function logout() {
-  remove(KEY_CURRENT);
-}
-
-export function updateProfile(updates) {
-  const current = getCurrentUser();
-  if (!current) throw new Error("Not signed in");
-  const users = listUsers();
-  const idx = users.findIndex((u) => u.id === current.id);
-  if (idx === -1) throw new Error("User not found");
-  const updated = { ...users[idx], ...updates };
-  users[idx] = updated;
-  write(KEY_USERS, users);
-  const { password: _pw, ...safe } = updated;
-  write(KEY_CURRENT, safe);
-  return safe;
-}
+export function getCurrentUser() { return request("/auth/me").then(({ user }) => user).catch(() => null); }
+export async function signup(values) { const result = await request("/auth/signup", { method: "POST", body: JSON.stringify(values) }); sessionStorage.setItem(TOKEN_KEY, result.token); return result.user; }
+export async function login(values) { const result = await request("/auth/login", { method: "POST", body: JSON.stringify(values) }); sessionStorage.setItem(TOKEN_KEY, result.token); return result.user; }
+export function logout() { sessionStorage.removeItem(TOKEN_KEY); return request("/auth/logout", { method: "POST" }).catch(() => undefined); }
+export async function startGoogleLogin() { const { url } = await request("/auth/google"); window.location.assign(url); }
+export async function updateProfile(updates) { return request("/profile", { method: "PATCH", body: JSON.stringify(updates) }).then(({ user }) => user); }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth.js";
+import { startGoogleLogin } from "@/services/authService.js";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import Logo from "@/components/common/Logo.jsx";
@@ -103,6 +104,8 @@ export default function Login() {
               <span className="text-xs text-muted-foreground">or</span>
               <span className="h-px flex-1 bg-border" />
             </div>
+
+            <Button type="button" variant="outline" className="mt-6 w-full" onClick={() => startGoogleLogin().catch((error) => toast({ title: "Google sign-in unavailable", description: error.message, variant: "destructive" }))}>Continue with Google</Button>
 
             <p className="mt-6 text-sm text-muted-foreground text-center">
               Don't have an account?{" "}
