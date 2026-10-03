@@ -81,9 +81,11 @@ export default function OpportunityDetail() {
                 </div>
                 <h1 className="text-2xl md:text-3xl font-bold leading-tight">{job.title}</h1>
                 <p className="mt-1 text-muted-foreground">
-                  <Link href={`/companies/${job.companyId}`} className="hover:text-primary font-medium text-foreground">
-                    {job.company}
-                  </Link>
+                  {job.companyId ? (
+                    <Link href={`/companies/${job.companyId}`} className="hover:text-primary font-medium text-foreground">
+                      {job.company || company?.name || "Company not specified"}
+                    </Link>
+                  ) : <span className="font-medium text-foreground">{job.company || "Company not specified"}</span>}
                   {company && <span className="ml-2 text-sm">· {company.industry}</span>}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">

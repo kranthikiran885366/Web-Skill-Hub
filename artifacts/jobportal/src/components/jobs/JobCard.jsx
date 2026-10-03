@@ -38,7 +38,7 @@ export default function JobCard({ job, compact = false }) {
                 <h3 className="font-semibold text-base md:text-lg leading-tight group-hover:text-primary transition-colors line-clamp-1">
                   {job.title}
                 </h3>
-                <p className="text-sm text-muted-foreground mt-0.5">{job.company}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{job.company || company?.name || "Company not specified"}</p>
               </div>
               <button
                 onClick={handleSave}

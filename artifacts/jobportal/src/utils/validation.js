@@ -108,6 +108,9 @@ export const opportunitySchema = z
     category: z.string().min(1, "Pick a category"),
     durationMin: z.coerce.number().int("Use a whole number").min(0, "Experience cannot be negative").max(50, "Maximum is 50 years"),
     durationMax: z.coerce.number().int("Use a whole number").min(0, "Experience cannot be negative").max(50, "Maximum is 50 years"),
+    graduationYears: z.string().max(80, "Graduation years are too long").optional().or(z.literal("")),
+    degreeBranch: z.string().max(200, "Degree and branch details are too long").optional().or(z.literal("")),
+    cgpaBacklogs: z.string().max(200, "CGPA and backlog details are too long").optional().or(z.literal("")),
     priceMin: z.coerce.number().min(0, "Salary cannot be negative").max(100000000, "Salary exceeds the supported range"),
     priceMax: z.coerce.number().min(0, "Salary cannot be negative").max(100000000, "Salary exceeds the supported range"),
     skills: z

@@ -42,6 +42,7 @@ const emptyJob = {
   degreeBranch: "",
   cgpaBacklogs: "",
   attachments: [],
+  status: "published",
   applicationUrl: "",
   sourceUrl: "",
   deadline: "",
@@ -348,7 +349,7 @@ export default function AdminDashboard() {
   }
 
   const statusOptions = {
-    jobs: ["published", "draft", "archived", "expired"],
+    jobs: ["pending_review", "published", "draft", "archived", "expired"],
     applications: ["pending", "reviewing", "shortlisted", "rejected", "hired"],
     users: ["active", "suspended"],
     reports: ["reported", "under_review", "resolved", "rejected"],
@@ -502,6 +503,7 @@ export default function AdminDashboard() {
                     <form onSubmit={submitJob} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1">
                       <Field label="Job title" required value={job.title} onChange={(value) => setJob({ ...job, title: value })} />
                       <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium"><span>Company</span><select required value={job.companyId} onChange={(event) => setJob({ ...job, companyId: event.target.value })} className={selectClassName}><option value="">Select company</option>{data.companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                      {editingJob && <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium"><span>Review status</span><select value={job.status || "pending_review"} onChange={(event) => setJob({ ...job, status: event.target.value })} className={selectClassName}><option value="pending_review">Pending review</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option><option value="expired">Expired</option></select></label>}
                       <Field label="Location" value={job.location} onChange={(value) => setJob({ ...job, location: value })} />
                       <Field label="Job type" value={job.type} onChange={(value) => setJob({ ...job, type: value })} />
                       <Field label="Work mode" value={job.workMode} onChange={(value) => setJob({ ...job, workMode: value })} />

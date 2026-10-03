@@ -44,6 +44,9 @@ export default function PostJob() {
       category: "",
       durationMin: 0,
       durationMax: 0,
+      graduationYears: "",
+      degreeBranch: "",
+      cgpaBacklogs: "",
       priceMin: 0,
       priceMax: 0,
       skills: "",
@@ -87,7 +90,7 @@ export default function PostJob() {
   async function onSubmit(form) {
     const token = getAuthToken();
     try {
-      const res = await fetch(`${API_URL}/admin/jobs`, {
+      const res = await fetch(`${API_URL}/jobs`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -101,6 +104,12 @@ export default function PostJob() {
           skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
           description: form.description,
           requirements: form.requirements.split("\n").map((r) => r.trim()).filter(Boolean),
+          experience: form.durationMin === 0 && form.durationMax === 0
+            ? null
+            : { min: form.durationMin, max: form.durationMax },
+          graduationYears: form.graduationYears.split(",").map((year) => year.trim()).filter(Boolean).map(Number),
+          degreeBranch: form.degreeBranch,
+          cgpaBacklogs: form.cgpaBacklogs,
           applicationUrl: form.applicationUrl.trim(),
           sourceUrl: form.sourceUrl.trim() || undefined,
           deadline: form.deadline || undefined,
@@ -115,8 +124,11 @@ export default function PostJob() {
         toast({ title: "Couldn't post opportunity", description: msg, variant: "destructive" });
         return;
       }
-      toast({ title: "Opportunity posted", description: "It is now live on LaunchGrid." });
-      setLocation(`/jobs/${data.job?.id}`);
+      toast({
+        title: user.role === "admin" ? "Opportunity published" : "Opportunity submitted",
+        description: user.role === "admin" ? "It is now live on LaunchGrid." : "It will appear on LaunchGrid after admin review.",
+      });
+      setLocation("/jobs");
     } catch {
       toast({ title: "Network error", description: "Check your connection and try again.", variant: "destructive" });
     }
@@ -132,7 +144,7 @@ export default function PostJob() {
         <div className="mx-auto max-w-3xl px-4 md:px-8 py-10">
           <h1 className="text-3xl font-bold">{pageCopy.title || "Post an opportunity"}</h1>
           <p className="mt-2 text-muted-foreground">{pageCopy.subtitle || "Add clear role details, eligibility and the employer's official application link."}</p>
-          <p className="mt-2 text-xs text-muted-foreground">Opportunities require admin review before going live.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{user.role === "admin" ? "Administrator submissions publish immediately." : "Opportunities require admin review before going live."}</p>
         </div>
       </div>
 
@@ -205,6 +217,15 @@ export default function PostJob() {
             </Field>
             <Field label="Maximum experience (years; 0 = not specified)" error={errors.durationMax?.message}>
               <Input type="number" min={0} max={50} aria-invalid={errors.durationMax ? "true" : undefined} {...register("durationMax", { valueAsNumber: true })} />
+            </Field>
+            <Field label="Graduation batch years (comma-separated)" error={errors.graduationYears?.message}>
+              <Input placeholder="2025, 2026" aria-invalid={errors.graduationYears ? "true" : undefined} {...register("graduationYears")} />
+            </Field>
+            <Field label="Eligible degree and branch" error={errors.degreeBranch?.message}>
+              <Input placeholder="B.Tech, Computer Science or related branch" aria-invalid={errors.degreeBranch ? "true" : undefined} {...register("degreeBranch")} />
+            </Field>
+            <Field label="CGPA and backlog criteria" error={errors.cgpaBacklogs?.message}>
+              <Input placeholder="Minimum CGPA; active or history of backlogs" aria-invalid={errors.cgpaBacklogs ? "true" : undefined} {...register("cgpaBacklogs")} />
             </Field>
             <Field label="Minimum annual salary (INR; 0 = not specified)" error={errors.priceMin?.message}>
               <Input type="number" min={0} max={100000000} aria-invalid={errors.priceMin ? "true" : undefined} {...register("priceMin", { valueAsNumber: true })} />

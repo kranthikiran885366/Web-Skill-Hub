@@ -633,6 +633,122 @@ router.patch("/profile", auth, async (req: AuthRequest, res) => {
 
 // ── Public routes ─────────────────────────────────────────────────────────────
 
+router.post("/jobs", auth, async (req: AuthRequest, res) => {
+  if (req.user?.role !== "recruiter" && req.user?.role !== "admin") {
+    return res.status(403).json({ error: { code: "FORBIDDEN", message: "Employer access required" } });
+  }
+
+  const allowed = pick(req.body as Record<string, unknown>, [
+    "title", "company", "companyId", "location", "type", "description", "workMode",
+    "level", "category", "skills", "requirements", "applicationUrl", "sourceUrl",
+    "deadline", "compensationLabel", "experience", "graduationYears", "degreeBranch", "cgpaBacklogs",
+  ]);
+  const title = typeof allowed.title === "string" ? allowed.title.trim() : "";
+  const company = typeof allowed.company === "string" ? allowed.company.trim() : "";
+  const location = typeof allowed.location === "string" ? allowed.location.trim() : "";
+  const description = typeof allowed.description === "string" ? allowed.description.trim() : "";
+  const type = typeof allowed.type === "string" ? allowed.type.trim() : "";
+  const workMode = typeof allowed.workMode === "string" ? allowed.workMode.trim() : "";
+  const level = typeof allowed.level === "string" ? allowed.level.trim() : "";
+  const category = typeof allowed.category === "string" ? allowed.category.trim() : "";
+  const skills = Array.isArray(allowed.skills) ? allowed.skills : [];
+  const requirements = Array.isArray(allowed.requirements) ? allowed.requirements : [];
+
+  if (title.length < 8 || title.length > 120 || company.length < 2 || company.length > 80) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Provide a valid title and company name" } });
+  }
+  if (!location || location.length > 120 || !category || category.length > 80 || description.length < 40 || description.length > 2000) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Provide valid location, category, and role description details" } });
+  }
+  if (!['On-site', 'Remote', 'Hybrid'].includes(workMode) || !type || type.length > 60 || !level || level.length > 60) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Provide valid work mode, opportunity type, and experience level" } });
+  }
+  if (!skills.length || skills.length > 30 || skills.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 80)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Provide between 1 and 30 valid skills or qualifications" } });
+  }
+  if (!requirements.length || requirements.length > 30 || requirements.some((item) => typeof item !== "string" || !item.trim() || item.length > 500)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Provide between 1 and 30 valid eligibility requirements" } });
+  }
+
+  const applicationUrl = safePublicUrl(allowed.applicationUrl);
+  if (!applicationUrl) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A public employer application URL is required" } });
+  }
+  const sourceUrl = allowed.sourceUrl ? safePublicUrl(allowed.sourceUrl) : null;
+  if (allowed.sourceUrl && !sourceUrl) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Source URL must be a public http/https URL" } });
+  }
+
+  let companyId: string | undefined;
+  if (typeof allowed.companyId === "string" && allowed.companyId.trim()) {
+    const parsedCompanyId = id(allowed.companyId);
+    const companyRecord = parsedCompanyId
+      ? await (await getDb()).collection("companies").findOne({ _id: parsedCompanyId, status: { $ne: "archived" } })
+      : null;
+    if (!companyRecord) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Select a valid active company" } });
+    }
+    companyId = String(companyRecord._id);
+  }
+
+  let experience: { min: number; max: number } | null = null;
+  if (allowed.experience !== undefined && allowed.experience !== null) {
+    const normalized = normalizeExperience(allowed.experience);
+    if (normalized === undefined) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Experience must be a valid 0–50 year range" } });
+    }
+    experience = normalized;
+  }
+  let graduationYears: number[] = [];
+  if (allowed.graduationYears !== undefined) {
+    const normalized = normalizeGraduationYears(allowed.graduationYears);
+    if (normalized === undefined) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Graduation years must be between 2000 and 2100" } });
+    }
+    graduationYears = normalized || [];
+  }
+  const normalizedDegreeBranch = normalizeEligibilityText(allowed.degreeBranch ?? "");
+  const normalizedCgpaBacklogs = normalizeEligibilityText(allowed.cgpaBacklogs ?? "");
+  if (normalizedDegreeBranch === undefined || normalizedCgpaBacklogs === undefined) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Eligibility text must be 200 characters or fewer" } });
+  }
+  const degreeBranch = normalizedDegreeBranch || "";
+  const cgpaBacklogs = normalizedCgpaBacklogs || "";
+
+  const now = new Date();
+  const job = {
+    title,
+    company,
+    ...(companyId ? { companyId } : {}),
+    location,
+    type,
+    workMode,
+    level,
+    category,
+    skills: skills.map((skill) => String(skill).trim()),
+    requirements: requirements.map((item) => String(item).trim()),
+    description,
+    applicationUrl,
+    ...(sourceUrl ? { sourceUrl } : {}),
+    ...(typeof allowed.deadline === "string" && allowed.deadline ? { deadline: allowed.deadline } : {}),
+    compensationLabel: typeof allowed.compensationLabel === "string" ? allowed.compensationLabel.trim().slice(0, 120) : "",
+    experience,
+    graduationYears,
+    degreeBranch,
+    cgpaBacklogs,
+    attachments: [],
+    status: req.user.role === "admin" ? "published" : "pending_review",
+    postedBy: req.user.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const db = await getDb();
+  const result = await db.collection("jobs").insertOne(job);
+  if (job.status === "published") void notifyNewsletterSubscribers(job);
+  void writeAudit(db, req, actorId(req), "SUBMIT_OPPORTUNITY", "job", String(result.insertedId), undefined, { title, company }).catch(() => undefined);
+  return res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) });
+});
+
 router.get("/jobs", async (req, res) => {
   const db = await getDb();
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
@@ -1004,12 +1120,16 @@ router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
   }
   if (allowed.companyId) {
     const companyId = id(allowed.companyId);
-    if (!companyId || !(await (await getDb()).collection("companies").findOne({ _id: companyId, status: { $ne: "archived" } }))) {
+    const company = companyId
+      ? await (await getDb()).collection("companies").findOne({ _id: companyId, status: { $ne: "archived" } })
+      : null;
+    if (!company) {
       return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A valid active company is required" } });
     }
     allowed.companyId = String(companyId);
+    allowed.company = String(company.name || "");
   }
-  if (allowed.status && !["draft", "published", "archived", "expired"].includes(String(allowed.status))) {
+  if (allowed.status && !["pending_review", "draft", "published", "archived", "expired"].includes(String(allowed.status))) {
     return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Invalid job status" } });
   }
   const db = await getDb();
