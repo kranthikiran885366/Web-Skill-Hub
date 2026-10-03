@@ -485,6 +485,11 @@ export default function AdminDashboard() {
                             <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
                               <Button size="sm" variant="outline" disabled={working} onClick={() => { setEditingCompany(item.id); setCompany({ ...emptyCompany, ...item, culture: Array.isArray(item.culture) ? item.culture.join("\n") : item.culture || "" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</Button>
                               <Button size="sm" variant="ghost" disabled={working} onClick={() => runAction(() => api(`/admin/companies/${item.id}`, { method: "DELETE" }), "Company archived.")}>Archive</Button>
+                              <Button size="sm" variant="destructive" disabled={working} onClick={() => {
+                                if (window.confirm(`Permanently delete ${item.name}? Companies with linked jobs cannot be deleted.`)) {
+                                  void runAction(() => api(`/admin/companies/${item.id}/permanent`, { method: "DELETE" }), "Company permanently deleted.");
+                                }
+                              }}>Delete</Button>
                             </div>
                           </article>
                         ))}
@@ -570,6 +575,11 @@ export default function AdminDashboard() {
                                 <Button size="sm" variant="outline" disabled={working || !item.applicationUrl || !item.sourceUrl} title={!item.applicationUrl || !item.sourceUrl ? "Add public application and source URLs before verifying" : "Verify job sources"} onClick={() => runAction(() => api(`/admin/jobs/${item.id}/verify`, { method: "POST" }), "Job sources verified.")}>Verify</Button>
                               )}
                               {item.status !== "archived" && <Button size="sm" variant="ghost" disabled={working} onClick={() => runAction(() => api(`/admin/jobs/${item.id}`, { method: "DELETE" }), "Job archived.")}>Archive</Button>}
+                              <Button size="sm" variant="destructive" disabled={working} onClick={() => {
+                                if (window.confirm(`Permanently delete "${item.title}" and its applications, reports, analytics, and PDF attachments? This cannot be undone.`)) {
+                                  void runAction(() => api(`/admin/jobs/${item.id}/permanent`, { method: "DELETE" }), "Job and its dependent records permanently deleted.");
+                                }
+                              }}>Delete</Button>
                             </div>
                           </article>
                         ))}
@@ -632,6 +642,11 @@ export default function AdminDashboard() {
                                 const nextStatus = item.status === "suspended" ? "active" : "suspended";
                                 runAction(() => api(`/admin/users/${item.id}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) }), `User ${nextStatus === "active" ? "reactivated" : "suspended"}.`);
                               }}>{item.status === "suspended" ? "Reactivate" : "Suspend"}</Button>
+                              <Button size="sm" variant="destructive" disabled={working || isCurrentUser} title={isCurrentUser ? "You cannot delete your own account" : "Permanently delete this account"} onClick={() => {
+                                if (window.confirm(`Permanently delete ${item.name || item.email}? This cannot be undone. Users with owned jobs and the last active administrator cannot be deleted.`)) {
+                                  void runAction(() => api(`/admin/users/${item.id}`, { method: "DELETE" }), "User account permanently deleted.");
+                                }
+                              }}>Delete</Button>
                             </div>
                           </article>
                         );

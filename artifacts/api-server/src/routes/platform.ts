@@ -1070,6 +1070,21 @@ router.delete("/admin/companies/:companyId", auth, adminOnly, async (req, res) =
   return res.status(204).send();
 });
 
+router.delete("/admin/companies/:companyId/permanent", auth, adminOnly, async (req, res) => {
+  const companyId = id(req.params.companyId);
+  if (!companyId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid company id" } });
+  const db = await getDb();
+  const company = await db.collection("companies").findOne({ _id: companyId });
+  if (!company) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Company not found" } });
+  const linkedJobs = await db.collection("jobs").countDocuments({ companyId: String(companyId) });
+  if (linkedJobs > 0) {
+    return res.status(409).json({ error: { code: "COMPANY_HAS_JOBS", message: "Reassign or permanently delete this company's jobs before deleting it" } });
+  }
+  await db.collection("companies").deleteOne({ _id: companyId });
+  void writeAudit(db, req, actorId(req), "DELETE_COMPANY", "company", String(companyId), company, null).catch(() => undefined);
+  return res.status(204).send();
+});
+
 router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
   const db = await getDb();
   const allowed = pick(req.body as Record<string, unknown>, [
@@ -1309,6 +1324,30 @@ router.delete("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
   return res.status(204).send();
 });
 
+router.delete("/admin/jobs/:jobId/permanent", auth, adminOnly, async (req, res) => {
+  const jobId = id(req.params.jobId);
+  if (!jobId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid job id" } });
+  const db = await getDb();
+  const job = await db.collection("jobs").findOne({ _id: jobId });
+  if (!job) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Job not found" } });
+
+  const attachmentFiles = await db.collection("job_attachments.files")
+    .find({ "metadata.jobId": String(jobId) }, { projection: { _id: 1 } })
+    .toArray();
+  const bucket = new GridFSBucket(db, { bucketName: "job_attachments" });
+  for (const file of attachmentFiles) await bucket.delete(file._id);
+
+  const jobIdValues = [String(jobId), jobId];
+  await Promise.all([
+    db.collection("applications").deleteMany({ jobId: { $in: jobIdValues } }),
+    db.collection("reports").deleteMany({ resource: "job", resourceId: String(jobId) }),
+    db.collection("analytics_events").deleteMany({ resource: "job", resourceId: String(jobId) }),
+  ]);
+  await db.collection("jobs").deleteOne({ _id: jobId });
+  void writeAudit(db, req, actorId(req), "DELETE_OPPORTUNITY", "job", String(jobId), job, null).catch(() => undefined);
+  return res.status(204).send();
+});
+
 router.patch("/admin/users/:userId", auth, adminOnly, async (req, res) => {
   const userId = id(req.params.userId);
   if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
@@ -1342,6 +1381,44 @@ router.patch("/admin/users/:userId", auth, adminOnly, async (req, res) => {
   if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found" } });
   void writeAudit(await getDb(), req, actorId(req), "CHANGE_USER_ACCESS", "user", String(userId), undefined, { role, status }).catch(() => undefined);
   return res.json({ user: publicDocument(result) });
+});
+
+router.delete("/admin/users/:userId", auth, adminOnly, async (req: AuthRequest, res) => {
+  const userId = id(req.params.userId);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  if (String(userId) === req.user?.id) {
+    return res.status(400).json({ error: { code: "CANNOT_DELETE_SELF", message: "You cannot delete your own administrator account" } });
+  }
+
+  const db = await getDb();
+  const users = db.collection("users");
+  const user = await users.findOne({ _id: userId });
+  if (!user) return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found" } });
+  if (user.role === "admin" && user.status !== "suspended") {
+    const otherActiveAdmins = await users.countDocuments({
+      _id: { $ne: userId },
+      role: "admin",
+      status: { $ne: "suspended" },
+    });
+    if (otherActiveAdmins === 0) {
+      return res.status(409).json({ error: { code: "LAST_ADMIN", message: "The last active administrator cannot be deleted" } });
+    }
+  }
+  const ownedJobs = await db.collection("jobs").countDocuments({ postedBy: String(userId) });
+  if (ownedJobs > 0) {
+    return res.status(409).json({ error: { code: "USER_HAS_JOBS", message: "Reassign or permanently delete this user's jobs before deleting the account" } });
+  }
+
+  void writeAudit(db, req, actorId(req), "DELETE_USER", "user", String(userId), user, null).catch(() => undefined);
+  const userIdValues = [String(userId), userId];
+  await Promise.all([
+    db.collection("applications").deleteMany({ userId: { $in: userIdValues } }),
+    db.collection("password_reset_tokens").deleteMany({ userId }),
+    db.collection("phone_verification_codes").deleteMany({ userId }),
+    user.email ? db.collection("newsletter_subscribers").deleteOne({ email: String(user.email).toLowerCase() }) : Promise.resolve(),
+  ]);
+  await users.deleteOne({ _id: userId });
+  return res.status(204).send();
 });
 
 router.patch("/admin/applications/:applicationId", auth, adminOnly, async (req, res) => {
