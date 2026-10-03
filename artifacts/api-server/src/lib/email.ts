@@ -31,6 +31,30 @@ export async function sendWelcomeEmail(to: string, name: string): Promise<void> 
   });
 }
 
+export async function sendContactReceiptEmail(to: string, name: string, subject: string): Promise<void> {
+  const safeName = escapeHtml(name);
+  const safeSubject = subject.replace(/[\r\n\0-\x1f\x7f]/g, " ").slice(0, 120);
+  await sendTransactionalEmail({
+    to,
+    subject: "We received your LaunchGrid message",
+    textContent: `Hi ${name},\n\nWe received your message about: ${safeSubject}. Our team will review it.`,
+    htmlContent: `<p>Hi ${safeName},</p><p>We received your message about <strong>${escapeHtml(safeSubject)}</strong>. Our team will review it.</p>`,
+  });
+}
+
+export async function sendContactNotificationEmail(
+  to: string,
+  contact: { name: string; email: string; subject: string; message: string },
+): Promise<void> {
+  const safeSubject = contact.subject.replace(/[\r\n\0-\x1f\x7f]/g, " ").slice(0, 120);
+  await sendTransactionalEmail({
+    to,
+    subject: "New LaunchGrid contact message",
+    textContent: `From: ${contact.name} <${contact.email}>\nSubject: ${safeSubject}\n\n${contact.message}`,
+    htmlContent: `<p><strong>From:</strong> ${escapeHtml(contact.name)} &lt;${escapeHtml(contact.email)}&gt;</p><p><strong>Subject:</strong> ${escapeHtml(safeSubject)}</p><p>${escapeHtml(contact.message).replace(/\n/g, "<br>")}</p>`,
+  });
+}
+
 export function createNewsletterUnsubscribeToken(email: string): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET is required to sign unsubscribe links");

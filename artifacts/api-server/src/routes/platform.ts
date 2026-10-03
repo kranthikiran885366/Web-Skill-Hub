@@ -8,6 +8,13 @@ import { writeAudit } from "../lib/audit";
 import { isEmailConfigured, sendTransactionalEmail, sendWelcomeEmail } from "../lib/email";
 import { notifyNewsletterSubscribers } from "../lib/jobAlerts";
 import { logger } from "../lib/logger";
+import {
+  hashPhoneVerificationCode,
+  isSmsConfigured,
+  sendPasswordResetSms,
+  sendPhoneVerificationSms,
+  sendSmsOptInConfirmation,
+} from "../lib/sms";
 
 const router = Router();
 
@@ -196,6 +203,137 @@ router.get("/auth/me", auth, async (req: AuthRequest, res) => {
   return res.json({ user: user ? publicUser({ ...user, id: String(user._id) }) : null });
 });
 
+router.get("/auth/notification-preferences", auth, async (req: AuthRequest, res) => {
+  const userId = id(req.user!.id);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  const user = await (await getDb()).collection("users").findOne(
+    { _id: userId },
+    { projection: { phone: 1, phoneVerifiedAt: 1, smsOptIn: 1 } },
+  );
+  if (!user) return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found" } });
+  return res.json({
+    phone: user.phone || null,
+    phoneVerified: Boolean(user.phoneVerifiedAt),
+    smsOptIn: user.smsOptIn === true,
+  });
+});
+
+router.post("/auth/phone/request-verification", auth, async (req: AuthRequest, res) => {
+  if (!isSmsConfigured()) {
+    return res.status(503).json({ error: { code: "SMS_UNAVAILABLE", message: "SMS verification is not configured" } });
+  }
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Use an international phone number such as +14155550123" } });
+  }
+
+  const userId = id(req.user!.id);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  const db = await getDb();
+  const verifications = db.collection("phone_verification_codes");
+  const previous = await verifications.findOne({ userId });
+  const now = new Date();
+  if (previous?.createdAt && now.getTime() - new Date(previous.createdAt).getTime() < 60_000) {
+    return res.status(429).json({ error: { code: "RATE_LIMITED", message: "Wait one minute before requesting another code" } });
+  }
+
+  const code = String(crypto.randomInt(100_000, 1_000_000));
+  const codeHash = hashPhoneVerificationCode(String(userId), phone, code);
+  await verifications.updateOne(
+    { userId },
+    { $set: { userId, phone, codeHash, attempts: 0, createdAt: now, expiresAt: new Date(now.getTime() + 10 * 60_000) } },
+    { upsert: true },
+  );
+  try {
+    await sendPhoneVerificationSms(phone, code);
+  } catch (error) {
+    await verifications.deleteOne({ userId, codeHash });
+    logger.warn({ err: error }, "Could not send phone verification SMS");
+    return res.status(502).json({ error: { code: "SMS_UNAVAILABLE", message: "Verification message could not be sent" } });
+  }
+  return res.status(202).json({ ok: true, message: "Verification code sent. It expires in 10 minutes." });
+});
+
+router.post("/auth/phone/confirm-verification", auth, async (req: AuthRequest, res) => {
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  if (!/^\+[1-9]\d{7,14}$/.test(phone) || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "A valid phone number and six-digit code are required" } });
+  }
+
+  const userId = id(req.user!.id);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  const db = await getDb();
+  const verifications = db.collection("phone_verification_codes");
+  const verification = await verifications.findOne({
+    userId,
+    phone,
+    expiresAt: { $gt: new Date() },
+    attempts: { $lt: 5 },
+  });
+  if (!verification) {
+    return res.status(400).json({ error: { code: "INVALID_CODE", message: "Verification code is invalid or expired" } });
+  }
+
+  const expected = Buffer.from(String(verification.codeHash), "hex");
+  const supplied = Buffer.from(hashPhoneVerificationCode(String(userId), phone, code), "hex");
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+    await verifications.updateOne({ _id: verification._id }, { $inc: { attempts: 1 } });
+    return res.status(400).json({ error: { code: "INVALID_CODE", message: "Verification code is invalid or expired" } });
+  }
+
+  const users = db.collection("users");
+  const existingOwner = await users.findOne({ phone, _id: { $ne: userId } }, { projection: { _id: 1 } });
+  if (existingOwner) return res.status(409).json({ error: { code: "PHONE_IN_USE", message: "This phone number is already linked to another account" } });
+  const user = await users.findOne({ _id: userId }, { projection: { phone: 1, smsOptIn: 1 } });
+  const isNewPhone = user?.phone !== phone;
+  const changes: Record<string, unknown> = {
+    phone,
+    phoneVerifiedAt: new Date(),
+    updatedAt: new Date(),
+  };
+  if (isNewPhone) changes.smsOptIn = false;
+  await users.updateOne(
+    { _id: userId },
+    isNewPhone
+      ? { $set: { ...changes, smsOptOutAt: new Date() }, $unset: { smsOptInAt: "", smsOptInSource: "" } }
+      : { $set: changes },
+  );
+  await verifications.deleteOne({ _id: verification._id });
+  return res.json({ verified: true, phone, smsOptIn: !isNewPhone && user?.smsOptIn === true });
+});
+
+router.patch("/auth/notification-preferences", auth, async (req: AuthRequest, res) => {
+  const smsOptIn = req.body?.smsOptIn;
+  if (typeof smsOptIn !== "boolean") {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "smsOptIn must be true or false" } });
+  }
+  const userId = id(req.user!.id);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  const users = (await getDb()).collection("users");
+  const user = await users.findOne({ _id: userId }, { projection: { phone: 1, phoneVerifiedAt: 1, smsOptIn: 1 } });
+  if (!user) return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found" } });
+  if (smsOptIn && (!user.phone || !user.phoneVerifiedAt)) {
+    return res.status(400).json({ error: { code: "PHONE_NOT_VERIFIED", message: "Verify a phone number before enabling SMS alerts" } });
+  }
+  if (smsOptIn && !isSmsConfigured()) {
+    return res.status(503).json({ error: { code: "SMS_UNAVAILABLE", message: "SMS alerts are not configured" } });
+  }
+
+  const wasEnabled = user.smsOptIn === true;
+  const now = new Date();
+  await users.updateOne(
+    { _id: userId },
+    smsOptIn
+      ? { $set: { smsOptIn: true, smsOptInAt: now, smsOptInSource: "account-settings", updatedAt: now }, $unset: { smsOptOutAt: "" } }
+      : { $set: { smsOptIn: false, smsOptOutAt: now, updatedAt: now }, $unset: { smsOptInAt: "", smsOptInSource: "" } },
+  );
+  if (smsOptIn && !wasEnabled) {
+    void sendSmsOptInConfirmation(String(user.phone)).catch((error) => logger.warn({ err: error }, "Could not send SMS opt-in confirmation"));
+  }
+  return res.json({ smsOptIn, phone: user.phone, phoneVerified: Boolean(user.phoneVerifiedAt) });
+});
+
 // ── Google OAuth (with state parameter to prevent CSRF) ───────────────────────
 
 router.get("/auth/google", (req, res) => {
@@ -365,6 +503,43 @@ router.post("/auth/forgot-password", async (req, res) => {
   }
 
   return res.json({ ok: true, message: "If an account exists for that email, a reset link has been sent." });
+});
+
+router.post("/auth/forgot-password/sms", async (req, res) => {
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+    return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Use an international phone number such as +14155550123" } });
+  }
+  if (!isSmsConfigured()) {
+    return res.status(503).json({ error: { code: "SMS_UNAVAILABLE", message: "SMS password reset is not configured" } });
+  }
+
+  const db = await getDb();
+  const user = await db.collection("users").findOne({
+    phone,
+    phoneVerifiedAt: { $type: "date" },
+    status: { $ne: "suspended" },
+  });
+  if (user) {
+    const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    await db.collection("password_reset_tokens").insertOne({
+      userId: user._id,
+      tokenHash,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      used: false,
+      createdAt: new Date(),
+    });
+    const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/reset-password?token=${encodeURIComponent(token)}`;
+    try {
+      await sendPasswordResetSms(phone, resetUrl);
+    } catch (error) {
+      await db.collection("password_reset_tokens").deleteOne({ tokenHash });
+      logger.warn({ err: error }, "Could not send SMS password reset link");
+    }
+  }
+
+  return res.json({ ok: true, message: "If a verified account matches that number, a reset link has been sent." });
 });
 
 router.post("/auth/reset-password", async (req, res) => {

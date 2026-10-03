@@ -120,6 +120,14 @@ const formLimiter = rateLimit({
   message: { error: { code: "RATE_LIMITED", message: "Too many submissions. Please try again later." } },
 });
 
+const smsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "Too many SMS requests. Please try again later." } },
+});
+
 // Apply-click analytics: generous limit per IP to avoid blocking legitimate users
 const applyClickLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -134,6 +142,9 @@ app.use("/api/auth/signup", authLimiter);
 app.use("/api/auth/forgot-password", authLimiter);
 app.use("/api/auth/reset-password", authLimiter);
 app.use("/api/auth/google", authLimiter);
+app.use("/api/auth/phone/request-verification", smsLimiter);
+app.use("/api/auth/phone/confirm-verification", smsLimiter);
+app.use("/api/auth/forgot-password/sms", smsLimiter);
 app.use("/api/newsletter", formLimiter);
 app.use("/api/contact", formLimiter);
 app.use("/api/reports", formLimiter);

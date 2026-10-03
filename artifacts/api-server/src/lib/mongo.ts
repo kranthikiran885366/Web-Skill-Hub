@@ -13,6 +13,7 @@ export async function getDb(): Promise<Db> {
     const database = client.db(process.env.MONGODB_DB || "launchgrid");
     await Promise.all([
       database.collection("users").createIndex({ email: 1 }, { unique: true }),
+      database.collection("users").createIndex({ phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: "string" } } }),
       database.collection("jobs").createIndex({ status: 1, createdAt: -1 }),
       database.collection("jobs").createIndex({ companyId: 1 }),
       database.collection("jobs").createIndex({ title: "text", description: "text", location: "text" }),
@@ -27,6 +28,8 @@ export async function getDb(): Promise<Db> {
       // TTL index: auto-remove expired password reset tokens
       database.collection("password_reset_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       database.collection("password_reset_tokens").createIndex({ tokenHash: 1 }, { unique: true }),
+      database.collection("phone_verification_codes").createIndex({ userId: 1 }, { unique: true }),
+      database.collection("phone_verification_codes").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       database.collection("audit_logs").createIndex({ timestamp: -1 }),
       database.collection("audit_logs").createIndex({ actorId: 1, timestamp: -1 }),
       database.collection("audit_logs").createIndex({ resource: 1, resourceId: 1 }),

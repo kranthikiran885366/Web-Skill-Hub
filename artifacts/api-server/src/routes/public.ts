@@ -1,6 +1,12 @@
 import { Router } from "express";
 import { getDb, ObjectId, publicDocument } from "../lib/mongo";
-import { isEmailConfigured, sendNewsletterWelcomeEmail, verifyNewsletterUnsubscribeToken } from "../lib/email";
+import {
+  isEmailConfigured,
+  sendContactNotificationEmail,
+  sendContactReceiptEmail,
+  sendNewsletterWelcomeEmail,
+  verifyNewsletterUnsubscribeToken,
+} from "../lib/email";
 import { logger } from "../lib/logger";
 
 const router = Router();
@@ -138,6 +144,18 @@ router.post("/contact", async (req, res) => {
     status: "unread",
     createdAt: new Date(),
   });
+
+  if (isEmailConfigured()) {
+    const deliveries = [sendContactReceiptEmail(email, name, subject)];
+    const notificationEmail = process.env.CONTACT_NOTIFICATION_EMAIL?.trim();
+    if (notificationEmail) {
+      deliveries.push(sendContactNotificationEmail(notificationEmail, { name, email, subject, message }));
+    }
+    void Promise.allSettled(deliveries).then((results) => {
+      const failed = results.filter((result) => result.status === "rejected").length;
+      if (failed) logger.warn({ failed }, "Some contact form emails could not be sent");
+    });
+  }
 
   return res.status(201).json({ ok: true, message: "Your message has been received. We'll be in touch." });
 });
