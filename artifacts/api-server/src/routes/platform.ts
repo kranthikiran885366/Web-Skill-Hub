@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { Readable } from "node:stream";
 import { GridFSBucket } from "mongodb";
 import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
-import { safePublicUrl, pick } from "../lib/security";
+import { safePublicUrl, safeRedirectPath, pick } from "../lib/security";
 import { writeAudit } from "../lib/audit";
 import { isEmailConfigured, sendTransactionalEmail, sendWelcomeEmail } from "../lib/email";
 import { notifyNewsletterSubscribers } from "../lib/jobAlerts";
@@ -372,6 +372,7 @@ router.get("/auth/google", (req, res) => {
     return res.status(503).json({ error: { code: "OAUTH_UNAVAILABLE", message: "Google sign-in is not configured" } });
   }
   const state = crypto.randomBytes(16).toString("hex");
+  const next = safeRedirectPath(req.query.next);
   const redirectUri = `${process.env.API_PUBLIC_URL || "http://localhost:8080"}/api/auth/google/callback`;
   const params = new URLSearchParams({
     client_id: clientId,
@@ -385,20 +386,24 @@ router.get("/auth/google", (req, res) => {
   // Google redirects back from a different site, so the cookie must be sent during that cross-site navigation.
   // On localhost, keep the cookie compatible with HTTP while still using SameSite=None for cross-site redirects.
   const isLocalhost = req.hostname === "localhost" || req.hostname === "127.0.0.1";
-  res.cookie("oauth_state", state, {
+  const cookieOptions = {
     httpOnly: true,
     secure: !isLocalhost,
     sameSite: "none",
     maxAge: 10 * 60 * 1000, // 10 minutes
     path: "/api/auth/google",
-  });
+  } as const;
+  res.cookie("oauth_state", state, cookieOptions);
+  res.cookie("oauth_next", next, cookieOptions);
   return res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
 });
 
 router.get("/auth/google/callback", async (req, res) => {
   const code = typeof req.query.code === "string" ? req.query.code : "";
   const state = typeof req.query.state === "string" ? req.query.state : "";
-  const storedState = (req.cookies as Record<string, string>)?.oauth_state;
+  const cookies = req.cookies as Record<string, string>;
+  const storedState = cookies?.oauth_state;
+  const next = safeRedirectPath(cookies?.oauth_next);
 
   // Verify OAuth state to prevent CSRF
   if (!state || !storedState || state !== storedState) {
@@ -406,6 +411,11 @@ router.get("/auth/google/callback", async (req, res) => {
   }
   const isLocalhost = req.hostname === "localhost" || req.hostname === "127.0.0.1";
   res.clearCookie("oauth_state", {
+    path: "/api/auth/google",
+    secure: !isLocalhost,
+    sameSite: "none",
+  });
+  res.clearCookie("oauth_next", {
     path: "/api/auth/google",
     secure: !isLocalhost,
     sameSite: "none",
@@ -462,7 +472,8 @@ router.get("/auth/google/callback", async (req, res) => {
     void sendWelcomeEmailOnce(user._id, email, String(user.name || profile.name || "there"));
     const token = tokenFor({ id: String(user._id), role: String(user.role || "seeker") });
     const frontend = process.env.FRONTEND_URL || "http://localhost:24231";
-    return res.redirect(`${frontend}/oauth/callback#token=${encodeURIComponent(token)}`);
+    const callback = new URLSearchParams({ token, next });
+    return res.redirect(`${frontend}/oauth/callback#${callback.toString()}`);
   } catch (error) {
     return res.status(502).send("Google authorization failed");
   }

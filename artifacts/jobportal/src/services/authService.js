@@ -1,4 +1,6 @@
-export { safeRedirectPath } from "./oauthCallback.js";
+import { safeRedirectPath } from "./oauthCallback.js";
+
+export { safeRedirectPath };
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 const TOKEN_KEY = "jobportal:token";
@@ -83,8 +85,9 @@ export async function logout() {
   }
 }
 
-export async function startGoogleLogin() {
-  const { url } = await request("/auth/google");
+export async function startGoogleLogin(next = "/") {
+  const params = new URLSearchParams({ next: safeRedirectPath(next) });
+  const { url } = await request(`/auth/google?${params.toString()}`);
   let authorizationUrl;
   try {
     authorizationUrl = new URL(url);

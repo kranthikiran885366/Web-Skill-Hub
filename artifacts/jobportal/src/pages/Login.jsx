@@ -39,7 +39,7 @@ export default function Login({ adminOnly = false } = {}) {
 
   useEffect(() => {
     if (!loading && user && (!adminOnly || user.role === "admin")) {
-      setLocation(adminOnly ? next : "/");
+      setLocation(next);
     }
   }, [adminOnly, loading, next, user, setLocation]);
 
@@ -73,7 +73,7 @@ export default function Login({ adminOnly = false } = {}) {
   async function handleGoogle() {
     setGoogleLoading(true);
     try {
-      await startGoogleLogin();
+      await startGoogleLogin(next);
     } catch (err) {
       toast({ title: "Google sign-in unavailable", description: err.message, variant: "destructive" });
       setGoogleLoading(false);
