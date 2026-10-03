@@ -12,10 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  ArrowLeft, Bookmark, BookmarkCheck, BriefcaseBusiness, Building2, CheckCircle2,
+  ArrowLeft, Bookmark, BookmarkCheck, BriefcaseBusiness, Building2, CheckCircle2, FileText,
   Clock, ExternalLink, Globe2, IndianRupee, MapPin, ShieldQuestion, Users,
 } from "lucide-react";
 import { formatDate } from "@/utils/helpers.js";
+
+const API_URL = import.meta.env.VITE_API_URL || "/api";
 
 export default function OpportunityDetail() {
   const [, params] = useRoute("/jobs/:id");
@@ -189,6 +191,24 @@ export default function OpportunityDetail() {
                 <p className="font-medium">Source and verification</p>
                 <p className="mt-1 text-muted-foreground">{job.sourceUrl || "Source URL not available"} · Listing status: {job.verificationStatus || "unverified"}</p>
               </div>
+              {Array.isArray(job.attachments) && job.attachments.length > 0 && (
+                <section className="rounded-lg border border-border p-4">
+                  <h3 className="font-medium">Job documents</h3>
+                  <ul className="mt-3 space-y-2">
+                    {job.attachments.map((attachment) => (
+                      <li key={attachment.id}>
+                        <a
+                          href={`${API_URL}/jobs/${encodeURIComponent(job.id)}/attachments/${encodeURIComponent(attachment.id)}`}
+                          className="inline-flex max-w-full items-center gap-2 break-all text-primary underline underline-offset-2"
+                        >
+                          <FileText aria-hidden="true" className="h-4 w-4 shrink-0" />
+                          {attachment.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </TabsContent>
 
             <TabsContent value="faq" className="mt-6 space-y-4">

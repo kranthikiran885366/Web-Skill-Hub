@@ -8,9 +8,11 @@ import {
   FileCheck2,
   FileWarning,
   PanelsTopLeft,
+  Paperclip,
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
   Users,
 } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
@@ -33,6 +35,9 @@ const emptyJob = {
   skills: "",
   requirements: "",
   description: "",
+  experienceMin: "",
+  experienceMax: "",
+  attachments: [],
   applicationUrl: "",
   sourceUrl: "",
   deadline: "",
@@ -66,6 +71,22 @@ async function api(path, options = {}) {
   const data = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error?.message || data?.message || "Request failed");
   return data;
+}
+
+async function uploadJobAttachment(jobId, file) {
+  const token = sessionStorage.getItem("jobportal:token") || "";
+  const response = await fetch(`${API_URL}/admin/jobs/${jobId}/attachments`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": file.type || "application/pdf",
+      "X-File-Name": encodeURIComponent(file.name),
+    },
+    body: file,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || "Attachment upload failed");
+  return data.attachment;
 }
 
 function filterRecords(records, query, status) {
@@ -169,6 +190,7 @@ export default function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [company, setCompany] = useState(emptyCompany);
   const [job, setJob] = useState(emptyJob);
+  const [attachmentFiles, setAttachmentFiles] = useState([]);
   const [editingCompany, setEditingCompany] = useState(null);
   const [editingJob, setEditingJob] = useState(null);
   const [working, setWorking] = useState(false);
@@ -257,16 +279,35 @@ export default function AdminDashboard() {
       ...job,
       skills: job.skills.split(",").map((skill) => skill.trim()).filter(Boolean),
       requirements: job.requirements.split("\n").map((requirement) => requirement.trim()).filter(Boolean),
+      experience: job.experienceMin === "" && job.experienceMax === ""
+        ? null
+        : { min: Number(job.experienceMin || 0), max: Number(job.experienceMax || job.experienceMin || 0) },
       deadline: job.deadline || undefined,
     };
     const path = editing ? `/admin/jobs/${editingJob}` : "/admin/jobs";
+    let savedJobId = editingJob;
     const saved = await runAction(
-      () => api(path, { method: editing ? "PATCH" : "POST", body: JSON.stringify(payload) }),
+      async () => {
+        const result = await api(path, { method: editing ? "PATCH" : "POST", body: JSON.stringify(payload) });
+        savedJobId = result.job.id;
+      },
       editing ? "Job updated." : "Job published.",
     );
     if (saved) {
+      let uploadError = "";
+      for (const file of attachmentFiles) {
+        try {
+          await uploadJobAttachment(savedJobId, file);
+        } catch (error) {
+          uploadError = error.message || "PDF attachment upload failed";
+          break;
+        }
+      }
       setJob(emptyJob);
       setEditingJob(null);
+      setAttachmentFiles([]);
+      setReloadKey((value) => value + 1);
+      if (uploadError) setMessage(`Job saved, but a PDF could not be uploaded: ${uploadError}`);
     }
   }
 
@@ -277,9 +318,25 @@ export default function AdminDashboard() {
       ...item,
       skills: Array.isArray(item.skills) ? item.skills.join(", ") : item.skills || "",
       requirements: Array.isArray(item.requirements) ? item.requirements.join("\n") : item.requirements || "",
+      experienceMin: item.experience?.min == null ? "" : String(item.experience.min),
+      experienceMax: item.experience?.max == null ? "" : String(item.experience.max),
       deadline: item.deadline ? new Date(item.deadline).toISOString().slice(0, 10) : "",
     });
+    setAttachmentFiles([]);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function removeJobAttachment(jobId, attachmentId) {
+    const removed = await runAction(
+      () => api(`/admin/jobs/${jobId}/attachments/${attachmentId}`, { method: "DELETE" }),
+      "Job attachment removed.",
+    );
+    if (removed) {
+      setJob((current) => ({
+        ...current,
+        attachments: current.attachments.filter((attachment) => attachment.id !== attachmentId),
+      }));
+    }
   }
 
   const statusOptions = {
@@ -442,6 +499,8 @@ export default function AdminDashboard() {
                       <Field label="Work mode" value={job.workMode} onChange={(value) => setJob({ ...job, workMode: value })} />
                       <Field label="Level" value={job.level} onChange={(value) => setJob({ ...job, level: value })} />
                       <Field label="Category" value={job.category} onChange={(value) => setJob({ ...job, category: value })} />
+                      <Field label="Minimum experience (years)" type="number" value={job.experienceMin} onChange={(value) => setJob({ ...job, experienceMin: value })} />
+                      <Field label="Maximum experience (years)" type="number" value={job.experienceMax} onChange={(value) => setJob({ ...job, experienceMax: value })} />
                       <Field label="Skills (comma-separated)" value={job.skills} onChange={(value) => setJob({ ...job, skills: value })} />
                       <Field label="Compensation" value={job.compensationLabel} onChange={(value) => setJob({ ...job, compensationLabel: value })} />
                       <Field label="Application URL" type="url" value={job.applicationUrl} onChange={(value) => setJob({ ...job, applicationUrl: value })} />
@@ -449,6 +508,23 @@ export default function AdminDashboard() {
                       <Field label="Application deadline" type="date" value={job.deadline} onChange={(value) => setJob({ ...job, deadline: value })} />
                       <div className="sm:col-span-2 xl:col-span-1"><Field label="Requirements (one per line)" multiline value={job.requirements} onChange={(value) => setJob({ ...job, requirements: value })} /></div>
                       <div className="sm:col-span-2 xl:col-span-1"><Field label="Description" multiline rows={5} value={job.description} onChange={(value) => setJob({ ...job, description: value })} /></div>
+                      <div className="sm:col-span-2 xl:col-span-1 space-y-2">
+                        <label className="flex flex-col gap-1.5 text-sm font-medium">
+                          <span className="inline-flex items-center gap-2"><Paperclip aria-hidden="true" className="h-4 w-4" /> Job documents (PDF, up to 10 MB each)</span>
+                          <input type="file" accept="application/pdf,.pdf" multiple onChange={(event) => setAttachmentFiles(Array.from(event.target.files || []))} className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:font-medium" />
+                        </label>
+                        {attachmentFiles.length > 0 && <p className="text-xs text-muted-foreground">Selected: {attachmentFiles.map((file) => file.name).join(", ")}</p>}
+                        {editingJob && job.attachments?.length > 0 && (
+                          <ul className="space-y-1 rounded-md border p-2">
+                            {job.attachments.map((attachment) => (
+                              <li key={attachment.id} className="flex min-w-0 items-center justify-between gap-2 text-sm">
+                                <span className="truncate">{attachment.name}</span>
+                                <Button type="button" size="sm" variant="ghost" disabled={working} onClick={() => removeJobAttachment(editingJob, attachment.id)}><Trash2 className="mr-1 h-4 w-4" />Remove</Button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                       <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-1">
                         <Button type="submit" disabled={working}>{editingJob ? "Save job" : "Publish job"}</Button>
                         {editingJob && <Button type="button" variant="outline" onClick={() => { setEditingJob(null); setJob(emptyJob); }}>Cancel</Button>}

@@ -2,6 +2,8 @@ import { Router, type NextFunction, type Request, type Response } from "express"
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
+import { Readable } from "node:stream";
+import { GridFSBucket } from "mongodb";
 import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
 import { safePublicUrl, pick } from "../lib/security";
 import { writeAudit } from "../lib/audit";
@@ -17,6 +19,9 @@ import {
 } from "../lib/sms";
 
 const router = Router();
+
+type JobAttachmentRecord = { id: string; name: string; size: number };
+type JobRecord = { _id?: ObjectId; attachments?: JobAttachmentRecord[]; updatedAt?: Date };
 
 // ── Secret ────────────────────────────────────────────────────────────────────
 function getSecret(): string {
@@ -102,6 +107,16 @@ function id(value: unknown): ObjectId | null {
 
 function actorId(req: Request): string | undefined {
   return (req as AuthRequest).user?.id;
+}
+
+function normalizeExperience(value: unknown): { min: number; max: number } | null | undefined {
+  if (value === null) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const range = value as Record<string, unknown>;
+  const min = Number(range.min);
+  const max = Number(range.max);
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max > 50 || min > max) return undefined;
+  return { min, max };
 }
 
 async function sendWelcomeEmailOnce(userId: ObjectId, email: string, name: string): Promise<void> {
@@ -644,6 +659,31 @@ router.get("/jobs", async (req, res) => {
   });
 });
 
+router.get("/jobs/:jobId/attachments/:fileId", async (req, res) => {
+  const jobId = id(req.params.jobId);
+  const fileId = id(req.params.fileId);
+  if (!jobId || !fileId) return res.status(404).send("Attachment not found");
+  const db = await getDb();
+  const job = await db.collection("jobs").findOne(
+    { _id: jobId, status: "published", "attachments.id": String(fileId) },
+    { projection: { title: 1 } },
+  );
+  if (!job) return res.status(404).send("Attachment not found");
+  const bucket = new GridFSBucket(db, { bucketName: "job_attachments" });
+  const file = await db.collection("job_attachments.files").findOne({ _id: fileId, "metadata.jobId": String(jobId) });
+  if (!file) return res.status(404).send("Attachment not found");
+  const name = String(file.filename || "job-attachment.pdf").replace(/[\r\n"\\]/g, "_");
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  const download = bucket.openDownloadStream(fileId);
+  download.on("error", () => {
+    if (!res.headersSent) res.status(404).end("Attachment not found");
+    else res.destroy();
+  });
+  return download.pipe(res);
+});
+
 router.get("/companies", async (_req, res) => {
   const db = await getDb();
   const companies = await db
@@ -851,7 +891,7 @@ router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
   const allowed = pick(req.body as Record<string, unknown>, [
     "title", "companyId", "location", "type", "description", "workMode",
     "level", "category", "skills", "requirements", "applicationUrl",
-    "sourceUrl", "deadline", "compensationLabel",
+    "sourceUrl", "deadline", "compensationLabel", "experience",
   ]);
   if (!allowed.title || typeof allowed.title !== "string" || (allowed.title as string).trim().length < 2) {
     return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Job title is required" } });
@@ -872,8 +912,15 @@ router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
   if (allowed.sourceUrl && !safePublicUrl(allowed.sourceUrl)) {
     return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Source URL must be a public http/https URL" } });
   }
+  if (Object.prototype.hasOwnProperty.call(allowed, "experience")) {
+    const experience = normalizeExperience(allowed.experience);
+    if (experience === undefined) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Experience must be a valid 0–50 year range" } });
+    }
+    allowed.experience = experience;
+  }
   const now = new Date();
-  const job = { ...allowed, status: "published", createdAt: now, updatedAt: now };
+  const job = { ...allowed, attachments: [], status: "published", createdAt: now, updatedAt: now };
   const result = await db.collection("jobs").insertOne(job);
   void notifyNewsletterSubscribers(job);
   void writeAudit(db, req, actorId(req), "CREATE_OPPORTUNITY", "job", String(result.insertedId), undefined, job).catch(() => undefined);
@@ -887,8 +934,15 @@ router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
   const allowed = pick(req.body as Record<string, unknown>, [
     "title", "companyId", "location", "type", "description", "workMode",
     "level", "category", "skills", "requirements", "applicationUrl",
-    "sourceUrl", "deadline", "compensationLabel", "status",
+    "sourceUrl", "deadline", "compensationLabel", "status", "experience",
   ]);
+  if (Object.prototype.hasOwnProperty.call(allowed, "experience")) {
+    const experience = normalizeExperience(allowed.experience);
+    if (experience === undefined) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Experience must be a valid 0–50 year range" } });
+    }
+    allowed.experience = experience;
+  }
   if (allowed.applicationUrl) {
     const safe = safePublicUrl(allowed.applicationUrl);
     if (!safe) {
@@ -925,6 +979,83 @@ router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
   }
   void writeAudit(db, req, actorId(req), "EDIT_OPPORTUNITY", "job", String(jobId), before, result).catch(() => undefined);
   return res.json({ job: publicDocument(result) });
+});
+
+router.post("/admin/jobs/:jobId/attachments", auth, adminOnly, async (req, res) => {
+  const jobId = id(req.params.jobId);
+  if (!jobId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid job id" } });
+  const db = await getDb();
+  const job = await db.collection("jobs").findOne({ _id: jobId }, { projection: { _id: 1 } });
+  if (!job) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Job not found" } });
+
+  const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/pdf") {
+    return res.status(415).json({ error: { code: "UNSUPPORTED_FILE", message: "Only PDF attachments are supported" } });
+  }
+  const maxBytes = 10 * 1024 * 1024;
+  const contentLength = Number(req.headers["content-length"]);
+  if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
+    return res.status(411).json({ error: { code: "CONTENT_LENGTH_REQUIRED", message: "File size must be provided" } });
+  }
+  if (contentLength > maxBytes) {
+    return res.status(413).json({ error: { code: "FILE_TOO_LARGE", message: "PDF files must be 10 MB or smaller" } });
+  }
+
+  let fileName = "job-attachment.pdf";
+  try {
+    fileName = decodeURIComponent(String(req.headers["x-file-name"] || fileName))
+      .replace(/[\\/\0-\x1f\x7f]/g, "_")
+      .trim()
+      .slice(0, 120) || fileName;
+  } catch {
+    return res.status(400).json({ error: { code: "INVALID_FILE_NAME", message: "File name is invalid" } });
+  }
+  if (!fileName.toLowerCase().endsWith(".pdf")) fileName += ".pdf";
+
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += bytes.length;
+    if (size > maxBytes || size > contentLength) {
+      return res.status(413).json({ error: { code: "FILE_TOO_LARGE", message: "Uploaded file exceeded its declared size" } });
+    }
+    chunks.push(bytes);
+  }
+  const data = Buffer.concat(chunks);
+  if (data.length !== contentLength || data.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    return res.status(400).json({ error: { code: "INVALID_PDF", message: "Uploaded file is not a valid PDF" } });
+  }
+
+  const bucket = new GridFSBucket(db, { bucketName: "job_attachments" });
+  const upload = bucket.openUploadStream(fileName, {
+    metadata: { jobId: String(jobId), contentType: "application/pdf" },
+  });
+  await new Promise<void>((resolve, reject) => {
+    upload.once("finish", resolve);
+    upload.once("error", reject);
+    Readable.from([data]).pipe(upload);
+  });
+  const attachment = { id: String(upload.id), name: fileName, size: data.length };
+  await db.collection<JobRecord>("jobs").updateOne(
+    { _id: jobId },
+    { $push: { attachments: attachment }, $set: { updatedAt: new Date() } },
+  );
+  return res.status(201).json({ attachment });
+});
+
+router.delete("/admin/jobs/:jobId/attachments/:fileId", auth, adminOnly, async (req, res) => {
+  const jobId = id(req.params.jobId);
+  const fileId = id(req.params.fileId);
+  if (!jobId || !fileId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid job or attachment id" } });
+  const db = await getDb();
+  const result = await db.collection<JobRecord>("jobs").updateOne(
+    { _id: jobId, "attachments.id": String(fileId) },
+    { $pull: { attachments: { id: String(fileId) } }, $set: { updatedAt: new Date() } },
+  );
+  if (!result.matchedCount) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Attachment not found" } });
+  await new GridFSBucket(db, { bucketName: "job_attachments" }).delete(fileId);
+  return res.status(204).send();
 });
 
 router.post("/admin/jobs/:jobId/verify", auth, adminOnly, async (req, res) => {
