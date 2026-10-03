@@ -37,6 +37,9 @@ const emptyJob = {
   description: "",
   experienceMin: "",
   experienceMax: "",
+  graduationYears: "",
+  degreeBranch: "",
+  cgpaBacklogs: "",
   attachments: [],
   applicationUrl: "",
   sourceUrl: "",
@@ -282,6 +285,7 @@ export default function AdminDashboard() {
       experience: job.experienceMin === "" && job.experienceMax === ""
         ? null
         : { min: Number(job.experienceMin || 0), max: Number(job.experienceMax || job.experienceMin || 0) },
+      graduationYears: job.graduationYears.split(",").map((year) => year.trim()).filter(Boolean).map(Number),
       deadline: job.deadline || undefined,
     };
     const path = editing ? `/admin/jobs/${editingJob}` : "/admin/jobs";
@@ -320,6 +324,9 @@ export default function AdminDashboard() {
       requirements: Array.isArray(item.requirements) ? item.requirements.join("\n") : item.requirements || "",
       experienceMin: item.experience?.min == null ? "" : String(item.experience.min),
       experienceMax: item.experience?.max == null ? "" : String(item.experience.max),
+      graduationYears: Array.isArray(item.graduationYears) ? item.graduationYears.join(", ") : "",
+      degreeBranch: item.degreeBranch || "",
+      cgpaBacklogs: item.cgpaBacklogs || "",
       deadline: item.deadline ? new Date(item.deadline).toISOString().slice(0, 10) : "",
     });
     setAttachmentFiles([]);
@@ -501,6 +508,9 @@ export default function AdminDashboard() {
                       <Field label="Category" value={job.category} onChange={(value) => setJob({ ...job, category: value })} />
                       <Field label="Minimum experience (years)" type="number" value={job.experienceMin} onChange={(value) => setJob({ ...job, experienceMin: value })} />
                       <Field label="Maximum experience (years)" type="number" value={job.experienceMax} onChange={(value) => setJob({ ...job, experienceMax: value })} />
+                      <Field label="Graduation batch years (comma-separated)" value={job.graduationYears} onChange={(value) => setJob({ ...job, graduationYears: value })} />
+                      <Field label="Eligible degree and branch" value={job.degreeBranch} onChange={(value) => setJob({ ...job, degreeBranch: value })} />
+                      <Field label="CGPA and backlog criteria" value={job.cgpaBacklogs} onChange={(value) => setJob({ ...job, cgpaBacklogs: value })} />
                       <Field label="Skills (comma-separated)" value={job.skills} onChange={(value) => setJob({ ...job, skills: value })} />
                       <Field label="Compensation" value={job.compensationLabel} onChange={(value) => setJob({ ...job, compensationLabel: value })} />
                       <Field label="Application URL" type="url" value={job.applicationUrl} onChange={(value) => setJob({ ...job, applicationUrl: value })} />

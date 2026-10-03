@@ -119,6 +119,21 @@ function normalizeExperience(value: unknown): { min: number; max: number } | nul
   return { min, max };
 }
 
+function normalizeGraduationYears(value: unknown): number[] | null | undefined {
+  if (value === null) return null;
+  if (!Array.isArray(value) || value.length > 12) return undefined;
+  const years = value.map((year) => Number(year));
+  if (years.some((year) => !Number.isInteger(year) || year < 2000 || year > 2100)) return undefined;
+  return [...new Set(years)].sort((first, second) => first - second);
+}
+
+function normalizeEligibilityText(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "string") return undefined;
+  const normalized = value.trim();
+  return normalized.length <= 200 ? normalized : undefined;
+}
+
 async function sendWelcomeEmailOnce(userId: ObjectId, email: string, name: string): Promise<void> {
   if (!isEmailConfigured()) return;
 
@@ -891,7 +906,8 @@ router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
   const allowed = pick(req.body as Record<string, unknown>, [
     "title", "companyId", "location", "type", "description", "workMode",
     "level", "category", "skills", "requirements", "applicationUrl",
-    "sourceUrl", "deadline", "compensationLabel", "experience",
+    "sourceUrl", "deadline", "compensationLabel", "experience", "graduationYears",
+    "degreeBranch", "cgpaBacklogs",
   ]);
   if (!allowed.title || typeof allowed.title !== "string" || (allowed.title as string).trim().length < 2) {
     return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Job title is required" } });
@@ -919,6 +935,22 @@ router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
     }
     allowed.experience = experience;
   }
+  if (Object.prototype.hasOwnProperty.call(allowed, "graduationYears")) {
+    const graduationYears = normalizeGraduationYears(allowed.graduationYears);
+    if (graduationYears === undefined) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Graduation years must be between 2000 and 2100" } });
+    }
+    allowed.graduationYears = graduationYears;
+  }
+  for (const field of ["degreeBranch", "cgpaBacklogs"] as const) {
+    if (Object.prototype.hasOwnProperty.call(allowed, field)) {
+      const normalized = normalizeEligibilityText(allowed[field]);
+      if (normalized === undefined) {
+        return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Eligibility text must be 200 characters or fewer" } });
+      }
+      allowed[field] = normalized;
+    }
+  }
   const now = new Date();
   const job = { ...allowed, attachments: [], status: "published", createdAt: now, updatedAt: now };
   const result = await db.collection("jobs").insertOne(job);
@@ -934,7 +966,8 @@ router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
   const allowed = pick(req.body as Record<string, unknown>, [
     "title", "companyId", "location", "type", "description", "workMode",
     "level", "category", "skills", "requirements", "applicationUrl",
-    "sourceUrl", "deadline", "compensationLabel", "status", "experience",
+    "sourceUrl", "deadline", "compensationLabel", "status", "experience", "graduationYears",
+    "degreeBranch", "cgpaBacklogs",
   ]);
   if (Object.prototype.hasOwnProperty.call(allowed, "experience")) {
     const experience = normalizeExperience(allowed.experience);
@@ -942,6 +975,22 @@ router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
       return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Experience must be a valid 0–50 year range" } });
     }
     allowed.experience = experience;
+  }
+  if (Object.prototype.hasOwnProperty.call(allowed, "graduationYears")) {
+    const graduationYears = normalizeGraduationYears(allowed.graduationYears);
+    if (graduationYears === undefined) {
+      return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Graduation years must be between 2000 and 2100" } });
+    }
+    allowed.graduationYears = graduationYears;
+  }
+  for (const field of ["degreeBranch", "cgpaBacklogs"] as const) {
+    if (Object.prototype.hasOwnProperty.call(allowed, field)) {
+      const normalized = normalizeEligibilityText(allowed[field]);
+      if (normalized === undefined) {
+        return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Eligibility text must be 200 characters or fewer" } });
+      }
+      allowed[field] = normalized;
+    }
   }
   if (allowed.applicationUrl) {
     const safe = safePublicUrl(allowed.applicationUrl);

@@ -165,9 +165,9 @@ export default function OpportunityDetail() {
               <h2 className="text-lg font-semibold">Eligibility information</h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <Detail label="Experience" value={years} icon={BriefcaseBusiness} />
-                <Detail label="Graduation batch" value={job.graduationYears?.join(", ") || "Not specified"} icon={Users} />
-                <Detail label="Degree and branch" value="Not specified" icon={Building2} />
-                <Detail label="CGPA and backlogs" value="Not specified" icon={CheckCircle2} />
+                <Detail label="Graduation batch" value={Array.isArray(job.graduationYears) && job.graduationYears.length ? job.graduationYears.join(", ") : "Not specified"} icon={Users} />
+                <Detail label="Degree and branch" value={job.degreeBranch || "Not specified"} icon={Building2} />
+                <Detail label="CGPA and backlogs" value={job.cgpaBacklogs || "Not specified"} icon={CheckCircle2} />
                 <Detail label="Location and work mode" value={`${job.location} · ${job.workMode}`} icon={MapPin} />
                 <Detail label="Compensation" value={job.compensationLabel || "Not specified"} icon={IndianRupee} />
               </dl>
