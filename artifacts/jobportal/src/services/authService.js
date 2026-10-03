@@ -28,8 +28,7 @@ export function setAuthToken(token) {
   window.dispatchEvent(new CustomEvent("jobportal:auth"));
 }
 
-async function request(path, options = {}) {
-  const token = getAuthToken();
+async function request(path, options = {}, token = getAuthToken()) {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
@@ -51,10 +50,13 @@ async function request(path, options = {}) {
 }
 
 export function getCurrentUser() {
-  return request("/auth/me")
+  const token = getAuthToken();
+  if (!token) return Promise.resolve(null);
+
+  return request("/auth/me", {}, token)
     .then(({ user }) => user)
     .catch((error) => {
-      if (error.status === 401) {
+      if (error.status === 401 && getAuthToken() === token) {
         clearAuthToken();
         return null;
       }

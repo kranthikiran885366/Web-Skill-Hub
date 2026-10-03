@@ -367,6 +367,8 @@ router.patch("/auth/notification-preferences", auth, async (req: AuthRequest, re
 // ── Google OAuth (with state parameter to prevent CSRF) ───────────────────────
 
 router.get("/auth/google", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Pragma", "no-cache");
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
     return res.status(503).json({ error: { code: "OAUTH_UNAVAILABLE", message: "Google sign-in is not configured" } });

@@ -13,19 +13,31 @@ export function useAuth() {
   const [authError, setAuthError] = useState(null);
 
   useEffect(() => {
+    let active = true;
+    let requestId = 0;
     const refresh = () => {
+      const currentRequestId = ++requestId;
       setLoading(true);
       getCurrentUser()
         .then((nextUser) => {
+          if (!active || currentRequestId !== requestId) return;
           setUser(nextUser);
           setAuthError(null);
         })
-        .catch((error) => setAuthError(error))
-        .finally(() => setLoading(false));
+        .catch((error) => {
+          if (active && currentRequestId === requestId) setAuthError(error);
+        })
+        .finally(() => {
+          if (active && currentRequestId === requestId) setLoading(false);
+        });
     };
     refresh();
     window.addEventListener("jobportal:auth", refresh);
-    return () => window.removeEventListener("jobportal:auth", refresh);
+    return () => {
+      active = false;
+      requestId += 1;
+      window.removeEventListener("jobportal:auth", refresh);
+    };
   }, []);
 
   const login = useCallback(async (data) => {
