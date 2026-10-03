@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
 import { safePublicUrl, pick } from "../lib/security";
 import { writeAudit } from "../lib/audit";
+import { isEmailConfigured, sendTransactionalEmail } from "../lib/email";
 
 const router = Router();
 
@@ -273,8 +274,8 @@ router.post("/auth/logout", (req: AuthRequest, res) => {
   return res.json({ ok: true });
 });
 
-// ── Password reset (real implementation) ─────────────────────────────────────
-// Tokens are stored in MongoDB with expiry; email delivery requires SMTP config.
+// ── Password reset ───────────────────────────────────────────────────────────
+// Tokens are stored in MongoDB with expiry; email delivery uses Brevo.
 
 router.post("/auth/forgot-password", async (req, res) => {
   const body = req.body as Record<string, unknown>;
@@ -287,7 +288,7 @@ router.post("/auth/forgot-password", async (req, res) => {
   const db = await getDb();
   const user = await db.collection("users").findOne({ email });
   if (user) {
-    if (!process.env.EMAIL_WEBHOOK_URL) {
+    if (!isEmailConfigured()) {
       return res.status(503).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Password reset email is not configured" } });
     }
     const token = crypto.randomBytes(32).toString("hex");
@@ -300,16 +301,22 @@ router.post("/auth/forgot-password", async (req, res) => {
       used: false,
       createdAt: new Date(),
     });
-    const emailResponse = await fetch(process.env.EMAIL_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/reset-password?token=${encodeURIComponent(token)}`;
+    const escapedResetUrl = resetUrl.replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;",
+    })[character]!);
+    try {
+      await sendTransactionalEmail({
         to: email,
         subject: "Reset your LaunchGrid password",
-        resetUrl: `${process.env.FRONTEND_URL || "http://localhost:24231"}/reset-password?token=${encodeURIComponent(token)}`,
-      }),
-    });
-    if (!emailResponse.ok) {
+        textContent: `Use this link to reset your LaunchGrid password: ${resetUrl}\n\nThis link expires in one hour. If you did not request a password reset, you can ignore this email.`,
+        htmlContent: `<p>Use the link below to reset your LaunchGrid password. It expires in one hour.</p><p><a href="${escapedResetUrl}">Reset your password</a></p><p>If you did not request a password reset, you can ignore this email.</p>`,
+      });
+    } catch {
       await db.collection("password_reset_tokens").deleteOne({ tokenHash });
       return res.status(502).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Password reset email could not be sent" } });
     }

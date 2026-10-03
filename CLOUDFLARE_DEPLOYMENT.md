@@ -42,6 +42,6 @@ Start the service from `artifacts/api-server` with:
 node --enable-source-maps ./dist/index.mjs
 ```
 
-Configure the API host with `PORT`, `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `FRONTEND_URL`, `API_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` as applicable. Set `FRONTEND_URL` to the deployed Pages origin and `API_PUBLIC_URL` to the public API origin. The Google OAuth redirect URI must match `${API_PUBLIC_URL}/api/auth/google/callback` in Google Cloud Console.
+Configure the API host with `PORT`, `MONGODB_URI`, `MONGODB_DB`, `SESSION_SECRET`, `FRONTEND_URL`, `API_PUBLIC_URL`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` as applicable. For password reset email, add `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME` to the API host environment. The sender address must be verified in Brevo. Set `FRONTEND_URL` to the deployed Pages origin and `API_PUBLIC_URL` to the public API origin. The Google OAuth redirect URI must match `${API_PUBLIC_URL}/api/auth/google/callback` in Google Cloud Console.
 
 Store secrets only in the hosting provider's environment settings. Do not commit `.env`.
