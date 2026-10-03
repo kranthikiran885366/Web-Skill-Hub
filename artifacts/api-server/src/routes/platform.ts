@@ -7,7 +7,7 @@ import { GridFSBucket } from "mongodb";
 import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
 import { safePublicUrl, safeRedirectPath, pick } from "../lib/security";
 import { writeAudit } from "../lib/audit";
-import { isEmailConfigured, sendTransactionalEmail, sendWelcomeEmail } from "../lib/email";
+import { isEmailConfigured, sendJobAlertTestEmail, sendTransactionalEmail, sendWelcomeEmail } from "../lib/email";
 import { notifyNewsletterSubscribers } from "../lib/jobAlerts";
 import { logger } from "../lib/logger";
 import {
@@ -852,6 +852,25 @@ router.get("/companies", async (_req, res) => {
 });
 
 // ── Admin routes ──────────────────────────────────────────────────────────────
+
+router.post("/admin/notifications/test-job-email", auth, adminOnly, async (req: AuthRequest, res) => {
+  if (!isEmailConfigured()) {
+    return res.status(503).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Brevo email is not configured" } });
+  }
+  const userId = id(req.user!.id);
+  if (!userId) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid user id" } });
+  const user = await (await getDb()).collection("users").findOne({ _id: userId }, { projection: { email: 1 } });
+  const recipient = typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
+  if (!recipient) return res.status(404).json({ error: { code: "EMAIL_NOT_FOUND", message: "Admin email address is unavailable" } });
+
+  try {
+    await sendJobAlertTestEmail(recipient);
+    return res.json({ ok: true, message: "A test job alert was sent to your account email." });
+  } catch (error) {
+    logger.error({ err: error }, "Brevo test job alert failed");
+    return res.status(502).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Brevo could not send the test job alert" } });
+  }
+});
 
 router.get("/admin/overview", auth, adminOnly, async (_req, res) => {
   const db = await getDb();

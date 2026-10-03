@@ -125,6 +125,16 @@ export async function sendNewJobAlertEmail(
   });
 }
 
+export async function sendJobAlertTestEmail(to: string): Promise<void> {
+  const jobsUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/jobs`;
+  await sendTransactionalEmail({
+    to,
+    subject: "LaunchGrid job alert delivery test",
+    textContent: `This is a test of LaunchGrid job alert delivery. New published opportunities will appear at ${jobsUrl}.`,
+    htmlContent: `<p>This is a test of LaunchGrid job alert delivery.</p><p>New published opportunities will appear at <a href="${escapeHtml(jobsUrl)}">LaunchGrid jobs</a>.</p>`,
+  });
+}
+
 export async function sendTransactionalEmail(email: TransactionalEmail): Promise<void> {
   const apiKey = process.env.BREVO_API_KEY?.trim();
   const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim();

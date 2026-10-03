@@ -546,7 +546,13 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
                 <Card className="min-w-0">
-                  <CardHeader><CardTitle className="text-base sm:text-lg">Job inventory ({activeJobs.length} active)</CardTitle></CardHeader>
+                  <CardHeader className="flex flex-row items-center justify-between gap-3">
+                    <CardTitle className="text-base sm:text-lg">Job inventory ({activeJobs.length} active)</CardTitle>
+                    <Button size="sm" variant="outline" disabled={working} onClick={() => runAction(
+                      () => api("/admin/notifications/test-job-email", { method: "POST" }),
+                      "Test job alert sent to your admin account email.",
+                    )}>Test alert email</Button>
+                  </CardHeader>
                   <CardContent className="space-y-4">
                     <SectionToolbar query={query} setQuery={setQuery} status={statusFilter} setStatus={setStatusFilter} statusOptions={statusOptions} count={visibleJobs.length} />
                     {visibleJobs.length === 0 ? <EmptyState>No jobs match these filters.</EmptyState> : (
