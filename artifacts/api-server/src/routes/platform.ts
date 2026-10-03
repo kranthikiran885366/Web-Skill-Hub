@@ -496,7 +496,8 @@ router.post("/auth/forgot-password", async (req, res) => {
         textContent: `Use this link to reset your LaunchGrid password: ${resetUrl}\n\nThis link expires in one hour. If you did not request a password reset, you can ignore this email.`,
         htmlContent: `<p>Use the link below to reset your LaunchGrid password. It expires in one hour.</p><p><a href="${escapedResetUrl}">Reset your password</a></p><p>If you did not request a password reset, you can ignore this email.</p>`,
       });
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, "Brevo rejected the password reset email");
       await db.collection("password_reset_tokens").deleteOne({ tokenHash });
       return res.status(502).json({ error: { code: "EMAIL_UNAVAILABLE", message: "Password reset email could not be sent" } });
     }
