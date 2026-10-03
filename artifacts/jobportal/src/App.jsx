@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth.js";
+import { Button } from "@/components/ui/button";
 
 import Home from "@/pages/Home.jsx";
 import Jobs from "@/pages/Jobs.jsx";
@@ -43,24 +44,36 @@ function ScrollToTop() {
 
 function AuthenticationGate({ children }) {
   const [location, setLocation] = useLocation();
-  const { user, loading } = useAuth();
+  const { user, loading, authError, retryAuth } = useAuth();
   const pathname = location.split("?")[0];
   const isPublicPath = publicPaths.has(pathname);
 
   useEffect(() => {
-    if (!loading && !user && !isPublicPath) {
+    if (!loading && !authError && !user && !isPublicPath) {
       const returnTo = `${window.location.pathname}${window.location.search}`;
       const loginPath = pathname === "/admin" || pathname.startsWith("/admin/")
         ? "/admin/login"
         : "/login";
       setLocation(`${loginPath}?next=${encodeURIComponent(returnTo)}`);
     }
-  }, [isPublicPath, loading, setLocation, user]);
+  }, [authError, isPublicPath, loading, setLocation, user]);
 
-  if (!isPublicPath && (loading || !user)) {
+  if (!isPublicPath && (loading || (!user && !authError))) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground" role="status">
         Checking your session...
+      </div>
+    );
+  }
+
+  if (!isPublicPath && !user && authError) {
+    return (
+      <div className="grid min-h-screen place-items-center px-4 text-center">
+        <div className="max-w-md">
+          <h1 className="text-xl font-semibold">We couldn’t verify your session</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Your sign-in may still be valid. Check your connection and retry before signing in again.</p>
+          <Button className="mt-5" onClick={retryAuth}>Retry session check</Button>
+        </div>
       </div>
     );
   }

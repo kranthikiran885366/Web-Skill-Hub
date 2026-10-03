@@ -3,13 +3,31 @@ export { safeRedirectPath } from "./oauthCallback.js";
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 const TOKEN_KEY = "jobportal:token";
 
+export function getAuthToken() {
+  const persistentToken = localStorage.getItem(TOKEN_KEY);
+  if (persistentToken) return persistentToken;
+
+  const legacyToken = sessionStorage.getItem(TOKEN_KEY);
+  if (legacyToken) {
+    localStorage.setItem(TOKEN_KEY, legacyToken);
+    sessionStorage.removeItem(TOKEN_KEY);
+  }
+  return legacyToken || "";
+}
+
+function clearAuthToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
 export function setAuthToken(token) {
-  sessionStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(TOKEN_KEY, token);
+  sessionStorage.removeItem(TOKEN_KEY);
   window.dispatchEvent(new CustomEvent("jobportal:auth"));
 }
 
 async function request(path, options = {}) {
-  const token = sessionStorage.getItem(TOKEN_KEY);
+  const token = getAuthToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
@@ -22,13 +40,24 @@ async function request(path, options = {}) {
   const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = payload?.error?.message || payload?.message || "Request failed";
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    error.code = payload?.error?.code;
+    throw error;
   }
   return payload;
 }
 
 export function getCurrentUser() {
-  return request("/auth/me").then(({ user }) => user).catch(() => null);
+  return request("/auth/me")
+    .then(({ user }) => user)
+    .catch((error) => {
+      if (error.status === 401) {
+        clearAuthToken();
+        return null;
+      }
+      throw error;
+    });
 }
 
 export async function signup(values) {
@@ -49,7 +78,7 @@ export async function logout() {
   } catch {
     // Best-effort — always clear local token
   } finally {
-    sessionStorage.removeItem(TOKEN_KEY);
+    clearAuthToken();
     window.dispatchEvent(new CustomEvent("jobportal:auth"));
   }
 }

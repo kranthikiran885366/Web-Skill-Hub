@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import PageShell from "@/components/layout/PageShell.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
+import { getAuthToken } from "@/services/authService.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -84,7 +85,7 @@ export default function PostJob() {
   const w = watch();
 
   async function onSubmit(form) {
-    const token = sessionStorage.getItem("jobportal:token") || "";
+    const token = getAuthToken();
     try {
       const res = await fetch(`${API_URL}/admin/jobs`, {
         method: "POST",

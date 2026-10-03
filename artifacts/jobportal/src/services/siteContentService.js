@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { defaultSiteContent, mergeSiteContent } from "@/data/siteContent.js";
+import { getAuthToken } from "./authService.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 let siteContent = mergeSiteContent({});
@@ -37,7 +38,7 @@ export async function loadSiteContent(force = false) {
 }
 
 export async function saveSiteContent(content) {
-  const token = sessionStorage.getItem("jobportal:token") || "";
+  const token = getAuthToken();
   const response = await fetch(`${API_URL}/admin/site-content`, {
     method: "PUT",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

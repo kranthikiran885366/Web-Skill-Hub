@@ -10,12 +10,17 @@ import {
 export function useAuth() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
 
   useEffect(() => {
     const refresh = () => {
       setLoading(true);
       getCurrentUser()
-        .then(setUser)
+        .then((nextUser) => {
+          setUser(nextUser);
+          setAuthError(null);
+        })
+        .catch((error) => setAuthError(error))
         .finally(() => setLoading(false));
     };
     refresh();
@@ -46,5 +51,9 @@ export function useAuth() {
     return u;
   }, []);
 
-  return { user, loading, login, signup, logout, updateProfile };
+  const retryAuth = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("jobportal:auth"));
+  }, []);
+
+  return { user, loading, authError, retryAuth, login, signup, logout, updateProfile };
 }

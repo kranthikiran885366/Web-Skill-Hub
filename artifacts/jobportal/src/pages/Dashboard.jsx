@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import PageShell from "@/components/layout/PageShell.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
+import { getAuthToken } from "@/services/authService.js";
 import { Button } from "@/components/ui/button";
 import { Plus, BriefcaseBusiness, ExternalLink, FileCheck2, ShieldCheck } from "lucide-react";
 import { formatDate } from "@/utils/helpers.js";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 
 async function fetchAdminJobs() {
-  const token = sessionStorage.getItem("jobportal:token") || "";
+  const token = getAuthToken();
   const res = await fetch(`${API_URL}/admin/data`, {
     headers: { Authorization: `Bearer ${token}` },
   });

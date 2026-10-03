@@ -1,4 +1,5 @@
 import { read, write } from "./storage.js";
+import { getAuthToken } from "./authService.js";
 import { companies as seedCompanies } from "@/data/companies.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
@@ -7,7 +8,7 @@ const allowDemoData = import.meta.env.VITE_ALLOW_DEMO_DATA === "true";
 
 async function fetchFromApi() {
   try {
-    const token = sessionStorage.getItem("jobportal:token");
+    const token = getAuthToken();
     const res = await fetch(`${API_URL}/companies`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });

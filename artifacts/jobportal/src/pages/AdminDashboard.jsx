@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
+import { getAuthToken } from "@/services/authService.js";
 import AdminSiteContent from "@/pages/AdminSiteContent.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
@@ -62,7 +63,7 @@ const selectClassName = "h-10 min-w-0 rounded-md border border-input bg-backgrou
 const inputClassName = "h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 async function api(path, options = {}) {
-  const token = sessionStorage.getItem("jobportal:token") || "";
+  const token = getAuthToken();
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
@@ -77,7 +78,7 @@ async function api(path, options = {}) {
 }
 
 async function uploadJobAttachment(jobId, file) {
-  const token = sessionStorage.getItem("jobportal:token") || "";
+  const token = getAuthToken();
   const response = await fetch(`${API_URL}/admin/jobs/${jobId}/attachments`, {
     method: "POST",
     headers: {
