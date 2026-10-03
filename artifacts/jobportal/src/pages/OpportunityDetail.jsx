@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link, useRoute } from "wouter";
 import PageShell from "@/components/layout/PageShell.jsx";
+import SeoHead from "@/components/common/SeoHead.jsx";
 import { useJobs } from "@/hooks/useJobsData.js";
 import { useAuth } from "@/hooks/useAuth.js";
 import { useSavedJobs } from "@/hooks/useJobsData.js";
@@ -44,6 +45,7 @@ export default function OpportunityDetail() {
   if (!job) {
     return (
       <PageShell>
+        <SeoHead title="Opportunity not found" description="This LaunchGrid opportunity may have been removed or is no longer available." path={`/jobs/${id || ""}`} noIndex />
         <div className="mx-auto max-w-3xl px-4 py-24 text-center">
           <h1 className="text-2xl font-bold">Opportunity not found</h1>
           <p className="mt-2 text-muted-foreground">This listing may have been removed or is no longer available.</p>
@@ -62,6 +64,20 @@ export default function OpportunityDetail() {
 
   return (
     <PageShell>
+      <SeoHead
+        title={`${job.title}${job.company ? ` at ${job.company}` : ""}`}
+        description={`${job.title}${job.company ? ` at ${job.company}` : ""} in ${job.location || "India"}. Review experience, eligibility, compensation and the employer's application details on LaunchGrid.`}
+        path={`/jobs/${job.id}`}
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://web-skill-hub.mallela9384.workers.dev/" },
+            { "@type": "ListItem", position: 2, name: "Jobs", item: "https://web-skill-hub.mallela9384.workers.dev/jobs" },
+            { "@type": "ListItem", position: 3, name: job.title, item: `https://web-skill-hub.mallela9384.workers.dev/jobs/${encodeURIComponent(job.id)}` },
+          ],
+        }}
+      />
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-6">
           <Link href="/jobs" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary gap-1.5 mb-5">

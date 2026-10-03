@@ -1,5 +1,6 @@
 import { Link, useRoute } from "wouter";
 import PageShell from "@/components/layout/PageShell.jsx";
+import SeoHead from "@/components/common/SeoHead.jsx";
 import { useJobs } from "@/hooks/useJobsData.js";
 import { useCompanies } from "@/hooks/useCompanies.js";
 import CompanyLogo from "@/components/common/CompanyLogo.jsx";
@@ -17,6 +18,7 @@ export default function CompanyDetail() {
   if (!company) {
     return (
       <PageShell>
+        <SeoHead title="Company not found" description="This LaunchGrid company profile is unavailable." path={`/companies/${params?.id || ""}`} noIndex />
         <div className="mx-auto max-w-3xl px-4 py-24 text-center">
           <h1 className="text-2xl font-bold">Company not found</h1>
           <Link href="/companies"><Button className="mt-6">Browse companies</Button></Link>
@@ -29,6 +31,11 @@ export default function CompanyDetail() {
 
   return (
     <PageShell>
+      <SeoHead
+        title={`${company.name} jobs and company profile`}
+        description={`${company.name}${company.industry ? `, ${company.industry}` : ""}: company details, locations and related jobs or internships on LaunchGrid.`}
+        path={`/companies/${encodeURIComponent(company.id)}`}
+      />
       <div className="bg-muted/30 border-b border-border">
         <div className="mx-auto max-w-7xl px-4 md:px-8 py-10">
           <Link href="/companies" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary gap-1.5 mb-5">

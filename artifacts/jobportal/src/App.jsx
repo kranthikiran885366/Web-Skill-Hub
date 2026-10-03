@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth.js";
 import { Button } from "@/components/ui/button";
+import SeoHead from "@/components/common/SeoHead.jsx";
 
 import Home from "@/pages/Home.jsx";
 import Jobs from "@/pages/Jobs.jsx";
@@ -33,6 +34,88 @@ import OAuthCallback from "@/pages/OAuthCallback.jsx";
 
 const queryClient = new QueryClient();
 const publicPaths = new Set(["/login", "/admin/login", "/signup", "/forgot-password", "/oauth/callback"]);
+const seoPages = {
+  "/": {
+    title: "Jobs, Internships & Graduate Opportunities in India",
+    description: "Discover jobs, internships and graduate opportunities across India. Compare eligibility and continue to each employer’s official application site.",
+  },
+  "/jobs": {
+    title: "Jobs, Internships & Graduate Roles in India",
+    description: "Browse jobs, internships and graduate programs for students and early-career professionals across India. Filter by location, work mode and experience.",
+  },
+  "/companies": {
+    title: "Company Profiles & Career Opportunities",
+    description: "Explore company profiles and discover jobs and internships linked to employers on LaunchGrid.",
+  },
+  "/about": {
+    title: "About LaunchGrid",
+    description: "Learn how LaunchGrid helps students and early-career professionals discover opportunities and apply through employer websites.",
+  },
+  "/employers": {
+    title: "Reach Early-Career Candidates on LaunchGrid",
+    description: "Share job and internship opportunities with students, graduates and early-career candidates. Employer submissions are reviewed before publication.",
+  },
+  "/contact": {
+    title: "Contact LaunchGrid",
+    description: "Contact the LaunchGrid team for help with job listings, internships, employer submissions or your account.",
+  },
+  "/faq": {
+    title: "Frequently Asked Questions",
+    description: "Find answers about LaunchGrid job listings, eligibility details, employer links, accounts and opportunity alerts.",
+  },
+  "/terms": {
+    title: "Terms of Service",
+    description: "Review the terms for using LaunchGrid to discover jobs, internships and early-career opportunities.",
+  },
+  "/privacy": {
+    title: "Privacy Policy",
+    description: "Read how LaunchGrid handles account, contact and newsletter information when you use the opportunity platform.",
+  },
+  "/cookies": {
+    title: "Cookies and Browser Storage",
+    description: "Learn how LaunchGrid uses browser storage and essential session data.",
+  },
+};
+const noIndexPaths = new Set([
+  "/login", "/admin/login", "/signup", "/forgot-password", "/oauth/callback",
+  "/profile", "/dashboard", "/admin", "/wishlist", "/post-opportunity",
+]);
+
+function RouteSeo() {
+  const [location] = useLocation();
+  const path = location.split("?")[0];
+  if (path.startsWith("/jobs/") || path.startsWith("/companies/")) return null;
+
+  const page = seoPages[path];
+  const isHome = path === "/";
+  const siteOrigin = import.meta.env.VITE_SITE_URL || "https://web-skill-hub.mallela9384.workers.dev";
+  const homeSchema = isHome ? {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", name: "LaunchGrid", url: siteOrigin, logo: `${siteOrigin}/favicon.svg` },
+      {
+        "@type": "WebSite",
+        name: "LaunchGrid",
+        url: siteOrigin,
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: `${siteOrigin}/jobs?q={search_term_string}` },
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  } : undefined;
+
+  return (
+    <SeoHead
+      title={page?.title || "Page not found"}
+      description={page?.description || "This LaunchGrid page could not be found."}
+      path={path}
+      noIndex={!page || noIndexPaths.has(path)}
+      jsonLd={homeSchema}
+    />
+  );
+}
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -84,6 +167,7 @@ function AuthenticationGate({ children }) {
 function Router() {
   return (
     <>
+      <RouteSeo />
       <ScrollToTop />
       <Switch>
         <Route path="/" component={Home} />
