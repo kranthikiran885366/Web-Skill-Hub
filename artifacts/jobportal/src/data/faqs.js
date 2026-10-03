@@ -25,7 +25,7 @@ export const generalFaqs = [
   },
   {
     q: "Does this demo email updates or contact messages?",
-    a: "No. Newsletter and contact form delivery are not configured in this demo.",
+    a: "Newsletter subscribers receive an email when new opportunities are published and can unsubscribe from any alert. Contact form messages are saved for administrator review.",
   },
   {
     q: "What are the commercial terms?",

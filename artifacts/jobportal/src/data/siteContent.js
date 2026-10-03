@@ -64,9 +64,9 @@ export const defaultSiteContent = {
     },
     stats: ["Opportunities listed", "Companies listed", "Internships", "Live application links"],
     newsletter: {
-      eyebrow: "Weekly drop",
-      title: "New opportunities, in one weekly update.",
-      description: "Keep up with jobs, internships and early-career programs. Get new opportunities delivered to your inbox every week.",
+      eyebrow: "Fresh opportunities",
+      title: "New opportunities, as they arrive.",
+      description: "Get newly published jobs, internships and early-career programs delivered to your inbox. Unsubscribe any time.",
       privacyNote: "We'll never share your email. Read our privacy policy.",
     },
   },

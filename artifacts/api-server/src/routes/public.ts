@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { getDb, ObjectId, publicDocument } from "../lib/mongo";
+import { isEmailConfigured, sendNewsletterWelcomeEmail, verifyNewsletterUnsubscribeToken } from "../lib/email";
+import { logger } from "../lib/logger";
 
 const router = Router();
 
@@ -43,6 +45,18 @@ router.post("/reports", async (req, res) => {
 });
 
 // ── Newsletter subscription ───────────────────────────────────────────────────
+router.get("/newsletter/unsubscribe", async (req, res) => {
+  const token = typeof req.query.token === "string" ? req.query.token : "";
+  const email = verifyNewsletterUnsubscribeToken(token);
+  if (!email) return res.status(400).type("text/plain").send("This unsubscribe link is invalid or expired.");
+
+  await (await getDb()).collection("newsletter_subscribers").updateOne(
+    { email },
+    { $set: { unsubscribed: true, unsubscribedAt: new Date(), updatedAt: new Date() } },
+  );
+  return res.type("html").send("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Unsubscribed</title><body><main><h1>You are unsubscribed</h1><p>You will no longer receive LaunchGrid job alert emails.</p></main></body></html>");
+});
+
 router.post("/newsletter/subscribe", async (req, res) => {
   const body = req.body as Record<string, unknown>;
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -60,6 +74,9 @@ router.post("/newsletter/subscribe", async (req, res) => {
         { email },
         { $set: { unsubscribed: false, resubscribedAt: new Date(), updatedAt: new Date() } },
       );
+      if (isEmailConfigured()) {
+        void sendNewsletterWelcomeEmail(email).catch((error) => logger.warn({ err: error }, "Could not send newsletter welcome email"));
+      }
     }
     // Return 200 regardless — don't reveal whether email was already subscribed
     return res.json({ ok: true });
@@ -71,6 +88,9 @@ router.post("/newsletter/subscribe", async (req, res) => {
     unsubscribed: false,
     source: typeof body.source === "string" ? body.source.slice(0, 40) : "website",
   });
+  if (isEmailConfigured()) {
+    void sendNewsletterWelcomeEmail(email).catch((error) => logger.warn({ err: error }, "Could not send newsletter welcome email"));
+  }
 
   return res.json({ ok: true });
 });

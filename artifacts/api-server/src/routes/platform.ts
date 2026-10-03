@@ -5,7 +5,9 @@ import crypto from "node:crypto";
 import { getDb, ObjectId, publicDocument, publicUser } from "../lib/mongo";
 import { safePublicUrl, pick } from "../lib/security";
 import { writeAudit } from "../lib/audit";
-import { isEmailConfigured, sendTransactionalEmail } from "../lib/email";
+import { isEmailConfigured, sendTransactionalEmail, sendWelcomeEmail } from "../lib/email";
+import { notifyNewsletterSubscribers } from "../lib/jobAlerts";
+import { logger } from "../lib/logger";
 
 const router = Router();
 
@@ -95,6 +97,43 @@ function actorId(req: Request): string | undefined {
   return (req as AuthRequest).user?.id;
 }
 
+async function sendWelcomeEmailOnce(userId: ObjectId, email: string, name: string): Promise<void> {
+  if (!isEmailConfigured()) return;
+
+  const claimedAt = new Date();
+  try {
+    const users = (await getDb()).collection("users");
+    const claim = await users.updateOne(
+      {
+        _id: userId,
+        welcomeEmailSentAt: { $exists: false },
+        $or: [
+          { welcomeEmailClaimedAt: { $exists: false } },
+          { welcomeEmailClaimedAt: { $lt: new Date(Date.now() - 5 * 60 * 1000) } },
+        ],
+      },
+      { $set: { welcomeEmailClaimedAt: claimedAt } },
+    );
+    if (!claim.modifiedCount) return;
+
+    try {
+      await sendWelcomeEmail(email, name);
+      await users.updateOne(
+        { _id: userId, welcomeEmailClaimedAt: claimedAt },
+        { $set: { welcomeEmailSentAt: new Date() }, $unset: { welcomeEmailClaimedAt: "" } },
+      );
+    } catch (error) {
+      await users.updateOne(
+        { _id: userId, welcomeEmailClaimedAt: claimedAt },
+        { $unset: { welcomeEmailClaimedAt: "" } },
+      );
+      logger.warn({ err: error }, "Could not send LaunchGrid welcome email");
+    }
+  } catch (error) {
+    logger.warn({ err: error }, "Could not claim LaunchGrid welcome email");
+  }
+}
+
 // ── Auth routes ───────────────────────────────────────────────────────────────
 
 router.post("/auth/signup", async (req, res) => {
@@ -123,6 +162,7 @@ router.post("/auth/signup", async (req, res) => {
   const now = new Date();
   const user = { name, email, passwordHash, role, createdAt: now, updatedAt: now };
   const result = await db.collection("users").insertOne(user);
+  void sendWelcomeEmailOnce(result.insertedId, email, name);
   const safe = publicUser({ ...user, id: String(result.insertedId) });
   return res.status(201).json({ user: safe, token: tokenFor({ id: String(result.insertedId), role }) });
 });
@@ -142,6 +182,7 @@ router.post("/auth/login", async (req, res) => {
     return res.status(401).json({ error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password" } });
   }
 
+  void sendWelcomeEmailOnce(user._id, String(user.email), String(user.name || "there"));
   return res.json({
     user: publicUser({ ...user, id: String(user._id) }),
     token: tokenFor({ id: String(user._id), role: String(user.role) }),
@@ -250,6 +291,7 @@ router.get("/auth/google/callback", async (req, res) => {
       user = { ...created, _id: result.insertedId };
     }
 
+    void sendWelcomeEmailOnce(user._id, email, String(user.name || profile.name || "there"));
     const token = tokenFor({ id: String(user._id), role: String(user.role || "seeker") });
     const frontend = process.env.FRONTEND_URL || "http://localhost:24231";
     return res.redirect(`${frontend}/oauth/callback#token=${encodeURIComponent(token)}`);
@@ -657,6 +699,7 @@ router.post("/admin/jobs", auth, adminOnly, async (req, res) => {
   const now = new Date();
   const job = { ...allowed, status: "published", createdAt: now, updatedAt: now };
   const result = await db.collection("jobs").insertOne(job);
+  void notifyNewsletterSubscribers(job);
   void writeAudit(db, req, actorId(req), "CREATE_OPPORTUNITY", "job", String(result.insertedId), undefined, job).catch(() => undefined);
   return res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) });
 });
@@ -701,6 +744,9 @@ router.patch("/admin/jobs/:jobId", auth, adminOnly, async (req, res) => {
       { returnDocument: "after" },
     );
   if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Job not found" } });
+  if (before.status !== "published" && result.status === "published") {
+    void notifyNewsletterSubscribers(result);
+  }
   void writeAudit(db, req, actorId(req), "EDIT_OPPORTUNITY", "job", String(jobId), before, result).catch(() => undefined);
   return res.json({ job: publicDocument(result) });
 });

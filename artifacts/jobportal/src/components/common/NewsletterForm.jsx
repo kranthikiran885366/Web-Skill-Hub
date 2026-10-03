@@ -46,7 +46,7 @@ export default function NewsletterForm({ variant = "default" }) {
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 flex items-center gap-2 text-sm text-emerald-800">
         <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-        <span>You're subscribed. We'll send you new opportunities weekly.</span>
+        <span>You're subscribed. We'll email you when new opportunities are published. Unsubscribe any time.</span>
       </div>
     );
   }
