@@ -17,6 +17,102 @@ const basePath = process.env.BASE_PATH || "/";
 
 const env = loadEnv(process.env.NODE_ENV || "development", path.resolve(import.meta.dirname, "../.."), "");
 const apiProxyTarget = env.VITE_API_PROXY_TARGET || env.API_PUBLIC_URL || "http://localhost:3001";
+const sitemapOrigin = (process.env.VITE_SITE_URL || env.VITE_SITE_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/+$/, "");
+const configuredSitemapApiUrl = process.env.VITE_API_URL || env.VITE_API_URL || "";
+const sitemapApiUrl = (/^https?:\/\//i.test(configuredSitemapApiUrl) ? configuredSitemapApiUrl : "https://web-skill-hub.onrender.com/api").replace(/\/+$/, "");
+
+function escapeXml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&apos;",
+  })[character]);
+}
+
+async function fetchSitemapCollection(endpoint, key) {
+  try {
+    const response = await fetch(`${sitemapApiUrl}${endpoint}`, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data[key]) ? data[key] : [];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchSitemapJobs() {
+  const jobs = [];
+  let page = 1;
+  let pages = 1;
+  try {
+    while (page <= pages && page <= 900) {
+      const response = await fetch(`${sitemapApiUrl}/jobs?page=${page}&limit=50`, { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) break;
+      const data = await response.json();
+      if (Array.isArray(data.jobs)) jobs.push(...data.jobs);
+      pages = Math.max(page, Number(data.pagination?.pages) || 1);
+      page += 1;
+    }
+  } catch {
+    return jobs;
+  }
+  return jobs;
+}
+
+const sitemapPlugin = {
+  name: "launchgrid-sitemap",
+  apply: "build",
+  async generateBundle() {
+    const staticPages = [
+      ["/", "weekly", "1.0"],
+      ["/jobs", "daily", "0.9"],
+      ["/companies", "weekly", "0.8"],
+      ["/about", "monthly", "0.5"],
+      ["/contact", "monthly", "0.4"],
+      ["/employers", "monthly", "0.6"],
+      ["/faq", "monthly", "0.4"],
+      ["/terms", "yearly", "0.2"],
+      ["/privacy", "yearly", "0.2"],
+      ["/cookies", "yearly", "0.2"],
+    ];
+    const entries = staticPages.map(([route, changefreq, priority]) => ({
+      loc: `${sitemapOrigin}${route}`,
+      changefreq,
+      priority,
+    }));
+
+    const [jobs, companies] = await Promise.all([
+      fetchSitemapJobs(),
+      fetchSitemapCollection("/companies", "companies"),
+    ]);
+    for (const job of jobs) {
+      if (job.status === "published" && job.id) {
+        entries.push({ loc: `${sitemapOrigin}/jobs/${encodeURIComponent(job.id)}`, changefreq: "weekly", priority: "0.8", lastmod: job.updatedAt || job.createdAt });
+      }
+    }
+    for (const company of companies) {
+      if (company.id) {
+        entries.push({ loc: `${sitemapOrigin}/companies/${encodeURIComponent(company.id)}`, changefreq: "monthly", priority: "0.6", lastmod: company.updatedAt || company.createdAt });
+      }
+    }
+
+    const xmlEntries = entries.map((entry) => {
+      const lastmod = entry.lastmod ? new Date(entry.lastmod) : null;
+      const lastmodTag = lastmod && !Number.isNaN(lastmod.getTime())
+        ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>`
+        : "";
+      return `  <url><loc>${escapeXml(entry.loc)}</loc>${lastmodTag}<changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`;
+    }).join("\n");
+
+    this.emitFile({
+      type: "asset",
+      fileName: "sitemap.xml",
+      source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xmlEntries}\n</urlset>\n`,
+    });
+  },
+};
 
 export default defineConfig({
   base: basePath,
@@ -24,6 +120,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    sitemapPlugin,
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [

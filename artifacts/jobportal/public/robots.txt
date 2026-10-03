@@ -1,15 +1,14 @@
 User-agent: *
 Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
 Disallow: /profile
 Disallow: /dashboard
 Disallow: /wishlist
-Disallow: /cart
-Disallow: /checkout
-Disallow: /order-confirmation
-Disallow: /my-learning
-Disallow: /learn/
+Disallow: /post-opportunity
 Disallow: /oauth/
 
 Allow: /
 
-Sitemap: https://launchgrid.in/sitemap.xml
+Sitemap: https://web-skill-hub.mallela9384.workers.dev/sitemap.xml
