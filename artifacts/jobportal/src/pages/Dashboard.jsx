@@ -4,15 +4,15 @@ import PageShell from "@/components/layout/PageShell.jsx";
 import { useAuth } from "@/hooks/useAuth.js";
 import { getAuthToken } from "@/services/authService.js";
 import { Button } from "@/components/ui/button";
-import { Plus, BriefcaseBusiness, ExternalLink, FileCheck2, ShieldCheck } from "lucide-react";
+import { Plus, BriefcaseBusiness, Clock, ExternalLink, FileCheck2, ShieldCheck } from "lucide-react";
 import { formatDate } from "@/utils/helpers.js";
 import { Badge } from "@/components/ui/badge";
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 
-async function fetchAdminJobs() {
+async function fetchRecruiterJobs() {
   const token = getAuthToken();
-  const res = await fetch(`${API_URL}/admin/data`, {
+  const res = await fetch(`${API_URL}/employer/jobs`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) return [];
@@ -27,7 +27,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!user || user.role !== "recruiter") { setLoading(false); return; }
-    fetchAdminJobs()
+    fetchRecruiterJobs()
       .then(setJobs)
       .catch(() => setJobs([]))
       .finally(() => setLoading(false));
@@ -48,12 +48,15 @@ export default function Dashboard() {
     );
   }
 
-  const activeJobs = jobs.filter((j) => j.status !== "archived");
+  const visibleJobs = jobs.filter((j) => j.status !== "archived");
+  const publishedJobs = jobs.filter((j) => j.status === "published");
+  const pendingJobs = jobs.filter((j) => j.status === "pending_review");
   const stats = [
-    { label: "Active listings", value: activeJobs.length, icon: BriefcaseBusiness },
-    { label: "With application links", value: activeJobs.filter((j) => j.applicationUrl).length, icon: ExternalLink },
-    { label: "With source URLs", value: activeJobs.filter((j) => j.sourceUrl).length, icon: FileCheck2 },
-    { label: "Verified", value: activeJobs.filter((j) => j.verificationStatus === "verified").length, icon: ShieldCheck },
+    { label: "Published listings", value: publishedJobs.length, icon: BriefcaseBusiness },
+    { label: "Awaiting review", value: pendingJobs.length, icon: Clock },
+    { label: "With application links", value: publishedJobs.filter((j) => j.applicationUrl).length, icon: ExternalLink },
+    { label: "With source URLs", value: publishedJobs.filter((j) => j.sourceUrl).length, icon: FileCheck2 },
+    { label: "Verified", value: publishedJobs.filter((j) => j.verificationStatus === "verified").length, icon: ShieldCheck },
   ];
 
   return (
@@ -69,7 +72,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 md:px-8 py-10 space-y-10">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {stats.map((s) => (
             <div key={s.label} className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center justify-between">
@@ -87,7 +90,7 @@ export default function Dashboard() {
           <h2 className="text-xl font-bold mb-5">Your opportunities</h2>
           {loading ? (
             <div className="rounded-xl border border-border bg-card p-12 text-center text-muted-foreground text-sm">Loading…</div>
-          ) : activeJobs.length === 0 ? (
+          ) : visibleJobs.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-card/50 p-12 text-center">
               <div className="mx-auto h-12 w-12 rounded-full bg-muted grid place-items-center">
                 <BriefcaseBusiness className="h-6 w-6 text-muted-foreground" />
@@ -109,10 +112,12 @@ export default function Dashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {activeJobs.map((j) => (
+                  {visibleJobs.map((j) => (
                     <tr key={j.id} className="hover:bg-muted/20 transition-colors">
                       <td className="px-5 py-4">
-                        <Link href={`/jobs/${j.id}`} className="font-medium hover:text-primary">{j.title}</Link>
+                        {j.status === "published"
+                          ? <Link href={`/jobs/${j.id}`} className="font-medium hover:text-primary">{j.title}</Link>
+                          : <span className="font-medium">{j.title}</span>}
                         <p className="text-xs text-muted-foreground">{j.company || "—"}</p>
                       </td>
                       <td className="px-5 py-4 text-muted-foreground hidden md:table-cell">{j.location || "—"} · {j.workMode || "—"}</td>

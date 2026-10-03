@@ -72,7 +72,7 @@ export default function Signup() {
   async function handleGoogle() {
     setGoogleLoading(true);
     try {
-      await startGoogleLogin();
+      await startGoogleLogin("/", role);
     } catch (err) {
       toast({ title: "Google sign-up unavailable", description: err.message, variant: "destructive" });
       setGoogleLoading(false);

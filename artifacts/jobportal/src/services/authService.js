@@ -87,8 +87,11 @@ export async function logout() {
   }
 }
 
-export async function startGoogleLogin(next = "/") {
-  const params = new URLSearchParams({ next: safeRedirectPath(next) });
+export async function startGoogleLogin(next = "/", role = "seeker") {
+  const params = new URLSearchParams({
+    next: safeRedirectPath(next),
+    role: role === "recruiter" ? "recruiter" : "seeker",
+  });
   const { url } = await request(`/auth/google?${params.toString()}`);
   let authorizationUrl;
   try {

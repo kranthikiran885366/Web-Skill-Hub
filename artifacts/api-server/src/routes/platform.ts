@@ -375,6 +375,7 @@ router.get("/auth/google", (req, res) => {
   }
   const state = crypto.randomBytes(16).toString("hex");
   const next = safeRedirectPath(req.query.next);
+  const requestedRole = req.query.role === "recruiter" ? "recruiter" : "seeker";
   const redirectUri = `${process.env.API_PUBLIC_URL || "http://localhost:8080"}/api/auth/google/callback`;
   const params = new URLSearchParams({
     client_id: clientId,
@@ -397,6 +398,7 @@ router.get("/auth/google", (req, res) => {
   } as const;
   res.cookie("oauth_state", state, cookieOptions);
   res.cookie("oauth_next", next, cookieOptions);
+  res.cookie("oauth_role", requestedRole, cookieOptions);
   return res.json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
 });
 
@@ -406,6 +408,7 @@ router.get("/auth/google/callback", async (req, res) => {
   const cookies = req.cookies as Record<string, string>;
   const storedState = cookies?.oauth_state;
   const next = safeRedirectPath(cookies?.oauth_next);
+  const requestedRole = cookies?.oauth_role === "recruiter" ? "recruiter" : "seeker";
 
   // Verify OAuth state to prevent CSRF
   if (!state || !storedState || state !== storedState) {
@@ -418,6 +421,11 @@ router.get("/auth/google/callback", async (req, res) => {
     sameSite: "none",
   });
   res.clearCookie("oauth_next", {
+    path: "/api/auth/google",
+    secure: !isLocalhost,
+    sameSite: "none",
+  });
+  res.clearCookie("oauth_role", {
     path: "/api/auth/google",
     secure: !isLocalhost,
     sameSite: "none",
@@ -462,7 +470,7 @@ router.get("/auth/google/callback", async (req, res) => {
         name: profile.name || email.split("@")[0],
         email,
         avatar: profile.picture || "",
-        role: "seeker",
+        role: requestedRole,
         provider: "google",
         createdAt: now,
         updatedAt: now,
@@ -760,6 +768,19 @@ router.post("/jobs", auth, async (req: AuthRequest, res) => {
   if (job.status === "published") void notifyNewsletterSubscribers(job);
   void writeAudit(db, req, actorId(req), "SUBMIT_OPPORTUNITY", "job", String(result.insertedId), undefined, { title, company }).catch(() => undefined);
   return res.status(201).json({ job: publicDocument({ ...job, _id: result.insertedId }) });
+});
+
+router.get("/employer/jobs", auth, async (req: AuthRequest, res) => {
+  if (req.user?.role !== "recruiter") {
+    return res.status(403).json({ error: { code: "FORBIDDEN", message: "Employer access required" } });
+  }
+  const jobs = await (await getDb())
+    .collection("jobs")
+    .find({ postedBy: req.user.id })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .toArray();
+  return res.json({ jobs: jobs.map((job) => publicDocument(job)) });
 });
 
 router.get("/jobs", async (req, res) => {
