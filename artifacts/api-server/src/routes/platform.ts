@@ -980,7 +980,7 @@ router.get("/admin/data", auth, adminOnly, async (_req, res) => {
   const db = await getDb();
   const [users, companies, jobs, applications] = await Promise.all([
     db.collection("users").find({}, { projection: { passwordHash: 0 } }).sort({ createdAt: -1 }).limit(200).toArray(),
-    db.collection("companies").find({ status: { $ne: "archived" } }).sort({ createdAt: -1 }).limit(200).toArray(),
+    db.collection("companies").find({}).sort({ createdAt: -1 }).limit(500).toArray(),
     db.collection("jobs").find({}).sort({ createdAt: -1 }).limit(200).toArray(),
     db.collection("applications").find({}).sort({ createdAt: -1 }).limit(200).toArray(),
   ]);
@@ -1024,17 +1024,47 @@ router.post("/admin/companies", auth, adminOnly, async (req, res) => {
     return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Culture highlights must be a list of short text items" } });
   }
   const now = new Date();
+  const trimmedName = (allowed.name as string).trim();
+  const baseSlug = trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "company";
+
+  // Check if a company with this slug or name already exists
+  const existing = await db.collection("companies").findOne({
+    $or: [{ slug: baseSlug }, { name: { $regex: new RegExp(`^${trimmedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") } }],
+  });
+
+  if (existing) {
+    if (existing.status === "archived") {
+      // Reactivate and update the existing archived company
+      const updated = await db.collection("companies").findOneAndUpdate(
+        { _id: existing._id },
+        { $set: { ...allowed, name: trimmedName, slug: baseSlug, status: "active", updatedAt: now } },
+        { returnDocument: "after" },
+      );
+      void writeAudit(db, req, actorId(req), "REACTIVATE_COMPANY", "company", String(existing._id), existing, updated).catch(() => undefined);
+      return res.status(200).json({ company: publicDocument(updated) });
+    }
+    return res.status(409).json({ error: { code: "COMPANY_EXISTS", message: `A company named "${trimmedName}" already exists` } });
+  }
+
   const company = {
     ...allowed,
-    name: (allowed.name as string).trim(),
-    slug: (allowed.name as string).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+    name: trimmedName,
+    slug: baseSlug,
     status: "active",
     createdAt: now,
     updatedAt: now,
   };
-  const result = await db.collection("companies").insertOne(company);
-  void writeAudit(db, req, actorId(req), "CREATE_COMPANY", "company", String(result.insertedId), undefined, company).catch(() => undefined);
-  return res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) });
+
+  try {
+    const result = await db.collection("companies").insertOne(company);
+    void writeAudit(db, req, actorId(req), "CREATE_COMPANY", "company", String(result.insertedId), undefined, company).catch(() => undefined);
+    return res.status(201).json({ company: publicDocument({ ...company, _id: result.insertedId }) });
+  } catch (err: any) {
+    if (err?.code === 11000) {
+      return res.status(409).json({ error: { code: "COMPANY_EXISTS", message: `A company named "${trimmedName}" already exists` } });
+    }
+    throw err;
+  }
 });
 
 router.patch("/admin/companies/:companyId", auth, adminOnly, async (req, res) => {
@@ -1058,16 +1088,31 @@ router.patch("/admin/companies/:companyId", auth, adminOnly, async (req, res) =>
   const db = await getDb();
   const before = await db.collection("companies").findOne({ _id: companyId });
   if (!before) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Company not found" } });
-  const result = await db
-    .collection("companies")
-    .findOneAndUpdate(
-      { _id: companyId },
-      { $set: { ...allowed, updatedAt: new Date() } },
-      { returnDocument: "after" },
-    );
-  if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Company not found" } });
-  void writeAudit(db, req, actorId(req), "EDIT_COMPANY", "company", String(companyId), before, result).catch(() => undefined);
-  return res.json({ company: publicDocument(result) });
+
+  const updates: Record<string, unknown> = { ...allowed, updatedAt: new Date() };
+  if (typeof allowed.name === "string" && allowed.name.trim()) {
+    const trimmed = allowed.name.trim();
+    updates.name = trimmed;
+    updates.slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  }
+
+  try {
+    const result = await db
+      .collection("companies")
+      .findOneAndUpdate(
+        { _id: companyId },
+        { $set: updates },
+        { returnDocument: "after" },
+      );
+    if (!result) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Company not found" } });
+    void writeAudit(db, req, actorId(req), "EDIT_COMPANY", "company", String(companyId), before, result).catch(() => undefined);
+    return res.json({ company: publicDocument(result) });
+  } catch (err: any) {
+    if (err?.code === 11000) {
+      return res.status(409).json({ error: { code: "COMPANY_EXISTS", message: "Another company already uses this name or slug" } });
+    }
+    throw err;
+  }
 });
 
 router.delete("/admin/companies/:companyId", auth, adminOnly, async (req, res) => {

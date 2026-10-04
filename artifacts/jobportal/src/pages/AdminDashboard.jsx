@@ -235,7 +235,7 @@ export default function AdminDashboard() {
   }, [isAdmin, tab, reloadKey]);
 
   const activeJobs = useMemo(() => data.jobs.filter((item) => item.status !== "archived"), [data.jobs]);
-  const visibleCompanies = useMemo(() => filterRecords(data.companies, query, "all"), [data.companies, query]);
+  const visibleCompanies = useMemo(() => filterRecords(data.companies, query, statusFilter), [data.companies, query, statusFilter]);
   const visibleJobs = useMemo(() => filterRecords(data.jobs, query, statusFilter), [data.jobs, query, statusFilter]);
   const visibleApplications = useMemo(() => filterRecords(data.applications, query, statusFilter), [data.applications, query, statusFilter]);
   const visibleUsers = useMemo(() => filterRecords(data.users, query, statusFilter), [data.users, query, statusFilter]);
@@ -349,6 +349,7 @@ export default function AdminDashboard() {
   }
 
   const statusOptions = {
+    companies: ["active", "archived"],
     jobs: ["pending_review", "published", "draft", "archived", "expired"],
     applications: ["pending", "reviewing", "shortlisted", "rejected", "hired"],
     users: ["active", "suspended"],
@@ -469,22 +470,31 @@ export default function AdminDashboard() {
                 <Card className="min-w-0">
                   <CardHeader><CardTitle className="text-base sm:text-lg">Companies ({visibleCompanies.length})</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <SectionToolbar query={query} setQuery={setQuery} status="all" setStatus={setStatusFilter} statusOptions={[]} count={visibleCompanies.length} />
+                    <SectionToolbar query={query} setQuery={setQuery} status={statusFilter} setStatus={setStatusFilter} statusOptions={statusOptions} count={visibleCompanies.length} />
                     {visibleCompanies.length === 0 ? <EmptyState>No companies match this search.</EmptyState> : (
                       <div className="grid min-w-0 gap-3 md:grid-cols-2 2xl:grid-cols-3">
                         {visibleCompanies.map((item) => (
                           <article key={item.id} className="flex min-w-0 flex-col gap-3 rounded-md border p-3 sm:p-4">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <CompanyLogo company={item} size="sm" />
-                              <div className="min-w-0">
-                                <h3 className="break-words font-semibold">{item.name}</h3>
-                                <p className="truncate text-sm text-muted-foreground">{item.industry || item.website || "Company profile"}</p>
+                            <div className="flex min-w-0 items-center justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <CompanyLogo company={item} size="sm" />
+                                <div className="min-w-0">
+                                  <h3 className="break-words font-semibold">{item.name}</h3>
+                                  <p className="truncate text-sm text-muted-foreground">{item.industry || item.website || "Company profile"}</p>
+                                </div>
                               </div>
+                              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${item.status === "archived" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                                {item.status || "active"}
+                              </span>
                             </div>
                             {item.description && <p className="line-clamp-3 break-words text-sm text-muted-foreground">{item.description}</p>}
                             <div className="mt-auto flex flex-wrap gap-2 border-t pt-3">
                               <Button size="sm" variant="outline" disabled={working} onClick={() => { setEditingCompany(item.id); setCompany({ ...emptyCompany, ...item, culture: Array.isArray(item.culture) ? item.culture.join("\n") : item.culture || "" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</Button>
-                              <Button size="sm" variant="ghost" disabled={working} onClick={() => runAction(() => api(`/admin/companies/${item.id}`, { method: "DELETE" }), "Company archived.")}>Archive</Button>
+                              {item.status === "archived" ? (
+                                <Button size="sm" variant="outline" disabled={working} onClick={() => runAction(() => api(`/admin/companies/${item.id}`, { method: "PATCH", body: JSON.stringify({ status: "active" }) }), "Company restored.")}>Restore</Button>
+                              ) : (
+                                <Button size="sm" variant="ghost" disabled={working} onClick={() => runAction(() => api(`/admin/companies/${item.id}`, { method: "DELETE" }), "Company archived.")}>Archive</Button>
+                              )}
                               <Button size="sm" variant="destructive" disabled={working} onClick={() => {
                                 if (window.confirm(`Permanently delete ${item.name}? Companies with linked jobs cannot be deleted.`)) {
                                   void runAction(() => api(`/admin/companies/${item.id}/permanent`, { method: "DELETE" }), "Company permanently deleted.");
