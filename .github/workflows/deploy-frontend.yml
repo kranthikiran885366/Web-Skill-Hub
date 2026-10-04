@@ -1,6 +1,7 @@
 name: Deploy Frontend to AWS Amplify
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -19,6 +20,7 @@ env:
 jobs:
   deploy:
     name: Trigger Amplify Build
+    if: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' && secrets.AMPLIFY_APP_ID != '' }}
     runs-on: ubuntu-latest
 
     permissions:

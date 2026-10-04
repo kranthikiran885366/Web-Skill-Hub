@@ -1,6 +1,7 @@
 name: Deploy API to AWS App Runner
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -23,6 +24,7 @@ env:
 jobs:
   deploy:
     name: Build & Deploy API
+    if: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' && secrets.APP_RUNNER_SERVICE_ARN != '' }}
     runs-on: ubuntu-latest
 
     permissions:

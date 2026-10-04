@@ -1,6 +1,7 @@
 name: Deploy API to AWS EKS
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -21,6 +22,7 @@ env:
 jobs:
   deploy:
     name: Build & Deploy to EKS
+    if: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' }}
     runs-on: ubuntu-latest
 
     permissions:
