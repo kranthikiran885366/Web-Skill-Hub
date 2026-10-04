@@ -70,14 +70,14 @@ export default function Footer() {
             </div>
             <div className="mt-5 flex items-center gap-2">
               {[
-                { Icon: Twitter, label: "Twitter" },
-                { Icon: Linkedin, label: "LinkedIn" },
-                { Icon: Github, label: "GitHub" },
-                { Icon: Instagram, label: "Instagram" },
-              ].map(({ Icon, label }) => (
+                { Icon: Linkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/launch-grid-608b28440/?isSelfProfile=true" },
+                { Icon: Instagram, label: "Instagram", href: "https://www.instagram.com/launch__grid/" },
+              ].map(({ Icon, label, href }) => (
                 <a
                   key={label}
-                  href="#"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="grid h-9 w-9 place-items-center rounded-md border border-border hover-elevate"
                   aria-label={label}
                 >

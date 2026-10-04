@@ -1,0 +1,307 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LaunchGrid - ECR + App Runner + Secrets Manager (MongoDB Atlas backend)
+
+Parameters:
+  AppName:
+    Type: String
+    Default: launchgrid
+  ImageUri:
+    Type: String
+    Description: ECR image URI e.g. 123456789.dkr.ecr.us-east-1.amazonaws.com/launchgrid-api:latest
+  FrontendUrl:
+    Type: String
+    Default: https://PLACEHOLDER
+    Description: Amplify frontend URL — update after Amplify deploy
+  ApiPublicUrl:
+    Type: String
+    Default: https://PLACEHOLDER
+    Description: App Runner public URL — update after first deploy
+  MongodbUri:
+    Type: String
+    NoEcho: true
+    Description: MongoDB Atlas connection string (mongodb+srv://...)
+  MongodbDb:
+    Type: String
+    Default: launchgrid
+    Description: MongoDB database name
+  SessionSecret:
+    Type: String
+    NoEcho: true
+    Description: Random 64-char hex string for JWT signing
+  GoogleClientId:
+    Type: String
+    Description: Google OAuth 2.0 client ID
+  GoogleClientSecret:
+    Type: String
+    NoEcho: true
+    Description: Google OAuth 2.0 client secret
+  BrevoApiKey:
+    Type: String
+    NoEcho: true
+    Description: Brevo transactional email API key
+  BrevoSenderEmail:
+    Type: String
+    Description: Verified sender email address in Brevo
+  BrevoSenderName:
+    Type: String
+    Default: LaunchGrid
+  BrevoSmsSender:
+    Type: String
+    Default: ''
+    Description: Brevo SMS sender ID (leave blank to disable SMS)
+  ContactNotificationEmail:
+    Type: String
+    Description: Email address to receive contact form submissions
+  AdminBootstrapName:
+    Type: String
+    Default: Administrator
+    Description: Display name for the first admin account
+  AdminBootstrapEmail:
+    Type: String
+    Description: Email for the first admin account
+  AdminBootstrapPassword:
+    Type: String
+    NoEcho: true
+    Description: Password for the first admin account (min 12 chars)
+  GitHubRepo:
+    Type: String
+    Description: GitHub repo in org/repo format e.g. acme/web-skill-hub
+
+Resources:
+
+  # ── ECR Repository ────────────────────────────────────────────────────────
+  ECRRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    Properties:
+      RepositoryName: !Sub '${AppName}-api'
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: >
+          {"rules":[{"rulePriority":1,"description":"Keep last 10 images",
+          "selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":10},
+          "action":{"type":"expire"}}]}
+
+  # ── Secrets Manager — all runtime env vars ────────────────────────────────
+  AppSecrets:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    Properties:
+      Name: !Sub '/${AppName}/production'
+      Description: LaunchGrid production environment variables
+      SecretString: !Sub |
+        {
+          "PORT":                       "3001",
+          "NODE_ENV":                   "production",
+          "MONGODB_URI":                "${MongodbUri}",
+          "MONGODB_DB":                 "${MongodbDb}",
+          "SESSION_SECRET":             "${SessionSecret}",
+          "FRONTEND_URL":               "${FrontendUrl}",
+          "API_PUBLIC_URL":             "${ApiPublicUrl}",
+          "GOOGLE_CLIENT_ID":           "${GoogleClientId}",
+          "GOOGLE_CLIENT_SECRET":       "${GoogleClientSecret}",
+          "BREVO_API_KEY":              "${BrevoApiKey}",
+          "BREVO_SENDER_EMAIL":         "${BrevoSenderEmail}",
+          "BREVO_SENDER_NAME":          "${BrevoSenderName}",
+          "BREVO_SMS_SENDER":           "${BrevoSmsSender}",
+          "CONTACT_NOTIFICATION_EMAIL": "${ContactNotificationEmail}",
+          "ADMIN_BOOTSTRAP_NAME":       "${AdminBootstrapName}",
+          "ADMIN_BOOTSTRAP_EMAIL":      "${AdminBootstrapEmail}",
+          "ADMIN_BOOTSTRAP_PASSWORD":   "${AdminBootstrapPassword}"
+        }
+
+  # ── IAM: App Runner build role (ECR pull) ─────────────────────────────────
+  AppRunnerAccessRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AppName}-apprunner-access-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: build.apprunner.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSAppRunnerServicePolicyForECRAccess
+
+  # ── IAM: App Runner instance role (Secrets Manager read) ─────────────────
+  AppRunnerInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AppName}-apprunner-instance-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: tasks.apprunner.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SecretsManagerRead
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref AppSecrets
+
+  # ── App Runner Auto Scaling ───────────────────────────────────────────────
+  AppRunnerAutoScaling:
+    Type: AWS::AppRunner::AutoScalingConfiguration
+    Properties:
+      AutoScalingConfigurationName: !Sub '${AppName}-autoscaling'
+      MinSize: 1
+      MaxSize: 5
+      MaxConcurrency: 100
+
+  # ── App Runner Service ────────────────────────────────────────────────────
+  # RuntimeEnvironmentSecrets injects each key from Secrets Manager as an
+  # individual env var. Format: arn:aws:secretsmanager:region:account:secret:name:KEY::
+  AppRunnerService:
+    Type: AWS::AppRunner::Service
+    DependsOn:
+      - AppRunnerAccessRole
+      - AppRunnerInstanceRole
+      - AppRunnerAutoScaling
+    Properties:
+      ServiceName: !Sub '${AppName}-api'
+      SourceConfiguration:
+        AuthenticationConfiguration:
+          AccessRoleArn: !GetAtt AppRunnerAccessRole.Arn
+        AutoDeploymentsEnabled: false
+        ImageRepository:
+          ImageIdentifier: !Ref ImageUri
+          ImageRepositoryType: ECR
+          ImageConfiguration:
+            Port: '3001'
+            RuntimeEnvironmentSecrets:
+              - Name: PORT
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:PORT::'
+              - Name: NODE_ENV
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:NODE_ENV::'
+              - Name: MONGODB_URI
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:MONGODB_URI::'
+              - Name: MONGODB_DB
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:MONGODB_DB::'
+              - Name: SESSION_SECRET
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:SESSION_SECRET::'
+              - Name: FRONTEND_URL
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:FRONTEND_URL::'
+              - Name: API_PUBLIC_URL
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:API_PUBLIC_URL::'
+              - Name: GOOGLE_CLIENT_ID
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:GOOGLE_CLIENT_ID::'
+              - Name: GOOGLE_CLIENT_SECRET
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:GOOGLE_CLIENT_SECRET::'
+              - Name: BREVO_API_KEY
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:BREVO_API_KEY::'
+              - Name: BREVO_SENDER_EMAIL
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:BREVO_SENDER_EMAIL::'
+              - Name: BREVO_SENDER_NAME
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:BREVO_SENDER_NAME::'
+              - Name: BREVO_SMS_SENDER
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:BREVO_SMS_SENDER::'
+              - Name: CONTACT_NOTIFICATION_EMAIL
+                Value: !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:/${AppName}/production:CONTACT_NOTIFICATION_EMAIL::'
+      InstanceConfiguration:
+        Cpu: '0.25 vCPU'
+        Memory: '0.5 GB'
+        InstanceRoleArn: !GetAtt AppRunnerInstanceRole.Arn
+      HealthCheckConfiguration:
+        Protocol: HTTP
+        Path: /api/healthz
+        Interval: 20
+        Timeout: 5
+        HealthyThreshold: 1
+        UnhealthyThreshold: 3
+      AutoScalingConfigurationArn: !GetAtt AppRunnerAutoScaling.AutoScalingConfigurationArn
+
+  # ── IAM: GitHub Actions OIDC role ────────────────────────────────────────
+  GitHubActionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AppName}-github-actions-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub 'arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringLike:
+                'token.actions.githubusercontent.com:sub': !Sub 'repo:${GitHubRepo}:*'
+              StringEquals:
+                'token.actions.githubusercontent.com:aud': sts.amazonaws.com
+      Policies:
+        - PolicyName: DeployPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ECRAuth
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Sid: ECRPush
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:BatchGetImage
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !GetAtt ECRRepository.Arn
+              - Sid: AppRunnerDeploy
+                Effect: Allow
+                Action:
+                  - apprunner:StartDeployment
+                  - apprunner:DescribeService
+                Resource: !GetAtt AppRunnerService.ServiceArn
+              - Sid: AmplifyDeploy
+                Effect: Allow
+                Action:
+                  - amplify:StartJob
+                  - amplify:ListJobs
+                  - amplify:GetJob
+                Resource: '*'
+              - Sid: SecretsUpdate
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:UpdateSecret
+                Resource: !Ref AppSecrets
+
+Outputs:
+  ECRRepositoryUri:
+    Description: ECR repository URI — use as image base in CI
+    Value: !GetAtt ECRRepository.RepositoryUri
+    Export:
+      Name: !Sub '${AppName}-ecr-uri'
+
+  AppRunnerServiceUrl:
+    Description: App Runner HTTPS URL — use as API_PUBLIC_URL
+    Value: !Sub 'https://${AppRunnerService.ServiceUrl}'
+    Export:
+      Name: !Sub '${AppName}-api-url'
+
+  AppRunnerServiceArn:
+    Description: App Runner service ARN — add as APP_RUNNER_SERVICE_ARN GitHub secret
+    Value: !GetAtt AppRunnerService.ServiceArn
+    Export:
+      Name: !Sub '${AppName}-apprunner-arn'
+
+  GitHubActionsRoleArn:
+    Description: IAM role ARN for GitHub Actions OIDC — add as AWS_DEPLOY_ROLE_ARN GitHub secret
+    Value: !GetAtt GitHubActionsRole.Arn
+    Export:
+      Name: !Sub '${AppName}-github-role-arn'
+
+  SecretsArn:
+    Description: Secrets Manager secret ARN
+    Value: !Ref AppSecrets
+    Export:
+      Name: !Sub '${AppName}-secrets-arn'

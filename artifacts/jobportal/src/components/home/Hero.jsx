@@ -34,7 +34,7 @@ export default function Hero() {
         }}
       />
       {/* glow */}
-      <div aria-hidden className="absolute -top-32 left-1/2 -translate-x-1/2 h-96 w-[60rem] rounded-full bg-primary/10 blur-3xl" />
+      <div aria-hidden className="absolute -top-32 left-1/2 -translate-x-1/2 h-96 w-[60rem] rounded-full bg-blue-100/80 blur-3xl" />
 
       {/* floating logos */}
       {floatingLogos.map((l, i) => (
@@ -52,15 +52,15 @@ export default function Hero() {
       ))}
 
       <div className="relative mx-auto max-w-5xl px-4 md:px-8 py-20 md:py-28 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm shadow-blue-100/50 backdrop-blur-sm">
           <BriefcaseBusiness className="h-3.5 w-3.5 text-primary" />
           <span>{content.eyebrow}</span>
         </div>
 
-        <h1 className="mt-6 font-bold tracking-tight text-4xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05]">
-          {content.lead} <span className="bg-primary text-primary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[-1deg]">{content.accent}</span>
+        <h1 className="mt-6 font-bold tracking-[-0.05em] text-4xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.02] text-slate-950">
+          {content.lead} <span className="bg-blue-50 text-blue-700 rounded-lg px-2 py-0.5 inline-block rotate-[-1deg] border border-blue-100">{content.accent}</span>
           <br />
-          {content.subline} <span className="bg-secondary text-secondary-foreground rounded-lg px-2 py-0.5 inline-block rotate-[1deg]">{content.closing}</span>
+          {content.subline} <span className="bg-slate-100 text-slate-800 rounded-lg px-2 py-0.5 inline-block rotate-[1deg] border border-slate-200">{content.closing}</span>
         </h1>
 
         <p className="mt-6 mx-auto max-w-2xl text-base md:text-lg text-muted-foreground">

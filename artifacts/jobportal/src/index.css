@@ -78,28 +78,27 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 0 0% 100%;
-  --foreground: 240 25% 10%;
+  --background: 210 40% 99%;
+  --foreground: 222 47% 11%;
 
-  --border: 260 25% 92%;
-  --input: 260 25% 92%;
-  --ring: 262 83% 58%;
+  --border: 220 26% 90%;
+  --input: 220 26% 92%;
+  --ring: 220 70% 40%;
 
   --card: 0 0% 100%;
-  --card-foreground: 240 25% 10%;
-  --card-border: 260 25% 92%;
+  --card-foreground: 222 47% 11%;
+  --card-border: 220 25% 90%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 240 25% 10%;
-  --popover-border: 260 25% 92%;
+  --popover-foreground: 222 47% 11%;
+  --popover-border: 220 25% 90%;
 
-  /* Vibrant purple */
-  --primary: 262 83% 58%;
+  /* LaunchGrid premium blue palette */
+  --primary: 225 72% 32%;
   --primary-foreground: 0 0% 100%;
 
-  /* Soft lavender */
-  --secondary: 264 60% 96%;
-  --secondary-foreground: 262 60% 28%;
+  --secondary: 220 35% 97%;
+  --secondary-foreground: 222 47% 11%;
 
   --muted: 264 40% 97%;
   --muted-foreground: 240 10% 46%;
@@ -147,11 +146,11 @@
   --popover-foreground: 0 0% 98%;
   --popover-border: 262 25% 20%;
 
-  --primary: 262 83% 65%;
+  --primary: 220 90% 60%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 262 25% 18%;
-  --secondary-foreground: 0 0% 98%;
+  --secondary: 220 18% 18%;
+  --secondary-foreground: 220 30% 96%;
 
   --muted: 217.2 32.6% 17.5%;
   --muted-foreground: 215 20.2% 65.1%;

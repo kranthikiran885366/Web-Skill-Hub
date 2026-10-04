@@ -1,0 +1,95 @@
+name: Deploy API to AWS EKS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'artifacts/api-server/**'
+      - 'lib/api-zod/**'
+      - 'lib/db/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'k8s/**'
+      - 'pnpm-lock.yaml'
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: launchgrid-api
+  EKS_CLUSTER: launchgrid-cluster
+  NAMESPACE: launchgrid
+
+jobs:
+  deploy:
+    name: Build & Deploy to EKS
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          region: ${{ env.AWS_REGION }}
+
+      - name: Build, tag, and push image to ECR
+        id: build
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build \
+            --platform linux/amd64 \
+            -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
+            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
+            .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+      - name: Update kubeconfig for EKS
+        run: |
+          aws eks update-kubeconfig \
+            --name ${{ env.EKS_CLUSTER }} \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Update kustomize image tag
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          cd k8s/overlays/production
+          kustomize edit set image \
+            launchgrid-api=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+      - name: Apply Kubernetes manifests
+        run: |
+          kubectl apply -k k8s/overlays/production
+
+      - name: Wait for rollout
+        run: |
+          kubectl rollout status deployment/launchgrid-api \
+            -n ${{ env.NAMESPACE }} \
+            --timeout=300s
+
+      - name: Verify health endpoint via ALB
+        run: |
+          ALB=$(kubectl get ingress launchgrid-api \
+            -n ${{ env.NAMESPACE }} \
+            -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          echo "ALB: $ALB"
+          sleep 10
+          HTTP=$(curl -s -o /dev/null -w "%{http_code}" "https://$ALB/api/healthz" || echo "000")
+          echo "Health check: $HTTP"
+          [ "$HTTP" = "200" ] || { echo "Health check failed"; exit 1; }

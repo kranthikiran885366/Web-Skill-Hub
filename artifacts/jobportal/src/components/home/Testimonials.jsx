@@ -18,15 +18,15 @@ export default function Testimonials() {
           </p>
         </div>
 
-        <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
           {testimonials.map((t, i) => (
             <article
               key={t.id}
-              className="rounded-2xl border border-border bg-card p-6 relative hover:shadow-lg transition-shadow"
+              className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 relative hover:shadow-lg transition-shadow"
               style={{ transform: i % 2 === 0 ? "none" : "translateY(8px)" }}
             >
               <Quote className="absolute top-5 right-5 h-6 w-6 text-primary/15" />
-              <p className="mt-4 text-sm text-foreground/90 leading-relaxed">"{t.quote}"</p>
+              <p className="mt-4 min-h-[112px] flex-1 text-sm text-foreground/90 leading-relaxed">"{t.quote}"</p>
               <div className="mt-5 pt-5 border-t border-border flex items-center gap-3">
                 <div className={`h-10 w-10 rounded-full ${t.color} text-white grid place-items-center text-xs font-bold flex-shrink-0`}>
                   {t.avatar}

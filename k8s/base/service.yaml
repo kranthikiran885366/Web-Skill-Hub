@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: launchgrid-api
+  namespace: launchgrid
+  labels:
+    app: launchgrid-api
+spec:
+  selector:
+    app: launchgrid-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3001
+      protocol: TCP
+  type: ClusterIP

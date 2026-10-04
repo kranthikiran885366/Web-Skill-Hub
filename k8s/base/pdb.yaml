@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: launchgrid-api
+  namespace: launchgrid
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: launchgrid-api

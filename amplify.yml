@@ -1,0 +1,24 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - node --version
+        - corepack enable
+        - corepack prepare pnpm@10.11.1 --activate
+        - pnpm --version
+        - pnpm install --frozen-lockfile
+    build:
+      commands:
+        - pnpm --filter @workspace/jobportal build
+  artifacts:
+    baseDirectory: artifacts/jobportal/dist/public
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - artifacts/jobportal/node_modules/**/*
+      - lib/api-client-react/node_modules/**/*
+      - lib/api-spec/node_modules/**/*
+      - .pnpm-store/**/*

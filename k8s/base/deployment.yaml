@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: launchgrid-api
+  namespace: launchgrid
+  labels:
+    app: launchgrid-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: launchgrid-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: launchgrid-api
+    spec:
+      # Prevent running as root
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+
+      # Graceful shutdown — wait for in-flight requests
+      terminationGracePeriodSeconds: 30
+
+      containers:
+        - name: api
+          # Image is overridden in production overlay with ECR URI
+          image: launchgrid-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3001
+              protocol: TCP
+
+          # Inject all secrets as env vars
+          envFrom:
+            - secretRef:
+                name: launchgrid-secrets
+
+          # Liveness — restart if API hangs
+          livenessProbe:
+            httpGet:
+              path: /api/healthz
+              port: 3001
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # Readiness — only send traffic when MongoDB is connected
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # Resource limits — sized for 0.25 vCPU / 512Mi (matches App Runner)
+          resources:
+            requests:
+              cpu: "125m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          # Security hardening
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]

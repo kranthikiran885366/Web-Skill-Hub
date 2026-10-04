@@ -1,0 +1,26 @@
+<svg width="900" height="260" viewBox="0 0 900 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="16" x2="232" y2="232" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1020"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="28" y1="20" x2="192" y2="180" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F97316"/>
+      <stop offset="0.5" stop-color="#FB7185"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="216" height="216" rx="56" fill="url(#bg)"/>
+  <path d="M58 47V170H96V111H141V80H96V79H141V47H58Z" fill="white" fill-opacity="0.95"/>
+  <path d="M127 47H173C186.255 47 197 57.745 197 71V170H160V95H127V47Z" fill="url(#accent)"/>
+  <path d="M170 69C183.255 69 194 79.745 194 93C194 106.255 183.255 117 170 117C156.745 117 146 106.255 146 93" stroke="#CFFAFE" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="184" cy="74" r="10" fill="#F8FAFC"/>
+  <path d="M153 174L188 174" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+  <g fill="#F8FAFC">
+    <circle cx="100" cy="179" r="8"/>
+    <circle cx="142" cy="179" r="8"/>
+  </g>
+  <text x="270" y="128" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="78" font-weight="800" fill="#0F172A" letter-spacing="-3">Launch</text>
+  <text x="624" y="128" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="78" font-weight="800" fill="#F97316" letter-spacing="-3">Grid</text>
+  <text x="272" y="170" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#475569" letter-spacing="4">JOBS • INTERNSHIPS • CAREERS</text>
+</svg>

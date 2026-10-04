@@ -992,6 +992,17 @@ router.get("/admin/data", auth, adminOnly, async (_req, res) => {
   });
 });
 
+router.get("/admin/companies", auth, adminOnly, async (_req, res) => {
+  const db = await getDb();
+  const companies = await db
+    .collection("companies")
+    .find({})
+    .sort({ createdAt: -1 })
+    .limit(500)
+    .toArray();
+  return res.json({ companies: companies.map(publicDocument) });
+});
+
 router.post("/admin/companies", auth, adminOnly, async (req, res) => {
   const db = await getDb();
   // Whitelist fields — never spread req.body directly into MongoDB

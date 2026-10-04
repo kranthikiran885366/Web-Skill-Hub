@@ -1,0 +1,68 @@
+name: Deploy Frontend to AWS Amplify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'artifacts/jobportal/**'
+      - 'lib/api-client-react/**'
+      - 'lib/api-spec/**'
+      - 'amplify.yml'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  deploy:
+    name: Trigger Amplify Build
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Trigger Amplify build
+        run: |
+          aws amplify start-job \
+            --app-id ${{ secrets.AMPLIFY_APP_ID }} \
+            --branch-name main \
+            --job-type RELEASE \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Wait for Amplify build
+        run: |
+          echo "Waiting for Amplify build to complete..."
+          for i in $(seq 1 40); do
+            JOB_STATUS=$(aws amplify list-jobs \
+              --app-id ${{ secrets.AMPLIFY_APP_ID }} \
+              --branch-name main \
+              --max-results 1 \
+              --region ${{ env.AWS_REGION }} \
+              --query 'jobSummaries[0].status' --output text)
+            echo "[${i}/40] Build status: $JOB_STATUS"
+            if [ "$JOB_STATUS" = "SUCCEED" ]; then
+              echo "Frontend deployment successful!"
+              exit 0
+            fi
+            if [ "$JOB_STATUS" = "FAILED" ] || [ "$JOB_STATUS" = "CANCELLED" ]; then
+              echo "Frontend deployment failed: $JOB_STATUS"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "Amplify build timed out after 20 minutes"
+          exit 1

@@ -1,0 +1,44 @@
+# Dependencies — reinstalled inside Docker
+node_modules
+**/node_modules
+
+# Build outputs — rebuilt inside Docker
+**/dist
+**/.test-dist
+
+# Frontend artifacts — not needed for API build
+artifacts/jobportal
+artifacts/mockup-sandbox
+
+# Cloudflare Worker config — not needed
+**/.wrangler
+
+# Static assets — not needed
+attached_assets
+
+# Secrets — never in image
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+
+# CI/CD — not needed at runtime
+.github
+amplify.yml
+aws/deploy.sh
+aws/update-frontend-url.sh
+
+# Dev/docs
+.agents
+.replit
+.replitignore
+.cache
+.local
+*.md
+!README.md
+
+# Scripts package — not part of API
+scripts
