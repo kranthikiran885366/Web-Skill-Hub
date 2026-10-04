@@ -6,7 +6,7 @@
 # =============================================================================
 set -euo pipefail
 
-DOCKER="C:/Program Files/Docker/Docker/resources/bin/docker.exe"
+DOCKER="${DOCKER:-docker}"
 IMAGE="launchgrid-api:local"
 CONTAINER="launchgrid-api-test"
 PORT=3002   # Use 3002 locally to avoid conflict with running dev server

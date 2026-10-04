@@ -65,6 +65,6 @@ USER appuser
 EXPOSE 3001
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://localhost:3001/api/healthz || exit 1
+  CMD node -e "const p=process.env.PORT||3001;fetch('http://localhost:'+p+'/api/healthz').then(r=>r.ok?process.exit(0):process.exit(1)).catch(()=>process.exit(1))"
 
 CMD ["node", "--enable-source-maps", "./artifacts/api-server/dist/index.mjs"]
