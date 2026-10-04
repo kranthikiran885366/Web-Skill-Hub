@@ -23,11 +23,12 @@ function escapeHtml(value: string): string {
 
 export async function sendWelcomeEmail(to: string, name: string): Promise<void> {
   const safeName = escapeHtml(name || "there");
+  const frontendUrl = (process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "");
   await sendTransactionalEmail({
     to,
     subject: "Welcome to LaunchGrid",
-    textContent: `Hi ${name || "there"},\n\nWelcome to LaunchGrid. Your account is ready. Explore newly published jobs and opportunities at ${process.env.FRONTEND_URL || "http://localhost:24231"}/jobs.`,
-    htmlContent: `<p>Hi ${safeName},</p><p>Welcome to LaunchGrid. Your account is ready.</p><p><a href="${escapeHtml(`${process.env.FRONTEND_URL || "http://localhost:24231"}/jobs`)}">Explore opportunities</a></p>`,
+    textContent: `Hi ${name || "there"},\n\nWelcome to LaunchGrid. Your account is ready. Explore newly published jobs and opportunities at ${frontendUrl}/jobs.`,
+    htmlContent: `<p>Hi ${safeName},</p><p>Welcome to LaunchGrid. Your account is ready.</p><p><a href="${escapeHtml(`${frontendUrl}/jobs`)}">Explore opportunities</a></p>`,
   });
 }
 
@@ -94,7 +95,7 @@ export function verifyNewsletterUnsubscribeToken(token: string): string | null {
 }
 
 export function newsletterUnsubscribeUrl(email: string): string {
-  const apiUrl = (process.env.API_PUBLIC_URL || "http://localhost:3001").replace(/\/$/, "");
+  const apiUrl = (process.env.API_PUBLIC_URL || "https://web-skill-hub.onrender.com").replace(/\/$/, "");
   const token = createNewsletterUnsubscribeToken(email);
   return `${apiUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
 }
@@ -115,7 +116,7 @@ export async function sendNewJobAlertEmail(
 ): Promise<void> {
   const title = job.title || "New opportunity";
   const details = [job.type, job.location].filter(Boolean).join(" - ");
-  const jobsUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/jobs`;
+  const jobsUrl = `${(process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "")}/jobs`;
   const unsubscribeUrl = newsletterUnsubscribeUrl(to);
   await sendTransactionalEmail({
     to,
@@ -126,7 +127,7 @@ export async function sendNewJobAlertEmail(
 }
 
 export async function sendJobAlertTestEmail(to: string): Promise<void> {
-  const jobsUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/jobs`;
+  const jobsUrl = `${(process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "")}/jobs`;
   await sendTransactionalEmail({
     to,
     subject: "LaunchGrid job alert delivery test",

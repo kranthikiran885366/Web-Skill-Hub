@@ -61,7 +61,7 @@ export function sendPasswordResetSms(phone: string, resetUrl: string): Promise<v
 export function sendNewJobAlertSms(phone: string, job: JobAlert): Promise<void> {
   const title = job.title.slice(0, 100);
   const details = [job.type?.slice(0, 40), job.location?.slice(0, 50)].filter(Boolean).join(" - ");
-  const jobsUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/jobs`;
+  const jobsUrl = `${(process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "")}/jobs`;
   const message = `New LaunchGrid opportunity: ${title}${details ? ` (${details})` : ""}. Browse: ${jobsUrl}`;
   return sendTransactionalSms(phone, message, "new-job-alert");
 }

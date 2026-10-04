@@ -374,9 +374,7 @@ router.get("/auth/google", (req, res) => {
     return res.status(503).json({ error: { code: "OAUTH_UNAVAILABLE", message: "Google sign-in is not configured" } });
   }
   const state = crypto.randomBytes(16).toString("hex");
-  const next = safeRedirectPath(req.query.next);
-  const requestedRole = req.query.role === "recruiter" ? "recruiter" : "seeker";
-  const redirectUri = `${process.env.API_PUBLIC_URL || "http://localhost:8080"}/api/auth/google/callback`;
+  const redirectUri = `${(process.env.API_PUBLIC_URL || "https://web-skill-hub.onrender.com").replace(/\/$/, "")}/api/auth/google/callback`;
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -436,7 +434,7 @@ router.get("/auth/google/callback", async (req, res) => {
   }
 
   try {
-    const redirectUri = `${process.env.API_PUBLIC_URL || "http://localhost:8080"}/api/auth/google/callback`;
+    const redirectUri = `${(process.env.API_PUBLIC_URL || "https://web-skill-hub.onrender.com").replace(/\/$/, "")}/api/auth/google/callback`;
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -481,7 +479,7 @@ router.get("/auth/google/callback", async (req, res) => {
 
     void sendWelcomeEmailOnce(user._id, email, String(user.name || profile.name || "there"));
     const token = tokenFor({ id: String(user._id), role: String(user.role || "seeker") });
-    const frontend = process.env.FRONTEND_URL || "http://localhost:24231";
+    const frontend = (process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "");
     const callback = new URLSearchParams({ token, next });
     return res.redirect(`${frontend}/oauth/callback#${callback.toString()}`);
   } catch (error) {
@@ -532,7 +530,8 @@ router.post("/auth/forgot-password", async (req, res) => {
       used: false,
       createdAt: new Date(),
     });
-    const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/reset-password?token=${encodeURIComponent(token)}`;
+    const frontendUrl = (process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "");
+    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
     const escapedResetUrl = resetUrl.replace(/[&<>"']/g, (character) => ({
       "&": "&amp;",
       "<": "&lt;",
@@ -582,7 +581,8 @@ router.post("/auth/forgot-password/sms", async (req, res) => {
       used: false,
       createdAt: new Date(),
     });
-    const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:24231"}/reset-password?token=${encodeURIComponent(token)}`;
+    const frontendUrl = (process.env.FRONTEND_URL || "https://web-skill-hub.mallela9384.workers.dev").replace(/\/$/, "");
+    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
     try {
       await sendPasswordResetSms(phone, resetUrl);
     } catch (error) {

@@ -29,16 +29,26 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
-const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:24231")
+const defaultOrigins = [
+  "https://web-skill-hub.mallela9384.workers.dev",
+  "https://web-skill-hub.pages.dev",
+  "http://localhost:5173",
+  "http://localhost:24231",
+  "http://localhost:3000",
+];
+const configuredOrigins = (process.env.FRONTEND_URL || "")
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...configuredOrigins]));
 
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (allowedOrigins.includes(origin) || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+        return callback(null, true);
+      }
       callback(new Error(`CORS: origin '${origin}' not allowed`));
     },
     credentials: true,
