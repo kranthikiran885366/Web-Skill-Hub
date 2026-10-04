@@ -3,7 +3,7 @@ kind: Kustomization
 
 namespace: launchgrid
 
-bases:
+resources:
   - ../../base
 
 # Override image with real ECR URI — set by CI/CD
