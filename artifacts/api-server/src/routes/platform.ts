@@ -373,6 +373,8 @@ router.get("/auth/google", (req, res) => {
   if (!clientId) {
     return res.status(503).json({ error: { code: "OAUTH_UNAVAILABLE", message: "Google sign-in is not configured" } });
   }
+  const next = safeRedirectPath(typeof req.query.next === "string" ? req.query.next : "/");
+  const requestedRole = req.query.role === "recruiter" ? "recruiter" : "seeker";
   const state = crypto.randomBytes(16).toString("hex");
   const redirectUri = `${(process.env.API_PUBLIC_URL || "https://web-skill-hub.onrender.com").replace(/\/$/, "")}/api/auth/google/callback`;
   const params = new URLSearchParams({

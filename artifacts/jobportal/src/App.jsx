@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth.js";
+import { isPublicPath } from "@/utils/routeAccess.js";
 import { Button } from "@/components/ui/button";
 import SeoHead from "@/components/common/SeoHead.jsx";
 
@@ -33,7 +34,6 @@ import Admin from "@/pages/AdminDashboard.jsx";
 import OAuthCallback from "@/pages/OAuthCallback.jsx";
 
 const queryClient = new QueryClient();
-const publicPaths = new Set(["/login", "/admin/login", "/signup", "/forgot-password", "/oauth/callback"]);
 const seoPages = {
   "/": {
     title: "Jobs, Internships & Graduate Opportunities in India",
@@ -74,6 +74,26 @@ const seoPages = {
   "/cookies": {
     title: "Cookies and Browser Storage",
     description: "Learn how LaunchGrid uses browser storage and essential session data.",
+  },
+  "/login": {
+    title: "Sign In to LaunchGrid",
+    description: "Sign in to your LaunchGrid account to manage saved opportunities and your profile.",
+  },
+  "/admin/login": {
+    title: "Administrator Sign In",
+    description: "Authorized administrator sign-in for LaunchGrid.",
+  },
+  "/signup": {
+    title: "Create a LaunchGrid Account",
+    description: "Create a free account to save opportunities or share roles as an employer.",
+  },
+  "/forgot-password": {
+    title: "Reset Your LaunchGrid Password",
+    description: "Request a secure password reset for your LaunchGrid account.",
+  },
+  "/oauth/callback": {
+    title: "Completing Sign In",
+    description: "Complete your secure sign-in to LaunchGrid.",
   },
 };
 const noIndexPaths = new Set([
@@ -129,19 +149,19 @@ function AuthenticationGate({ children }) {
   const [location, setLocation] = useLocation();
   const { user, loading, authError, retryAuth } = useAuth();
   const pathname = location.split("?")[0];
-  const isPublicPath = publicPaths.has(pathname);
+  const isPublic = isPublicPath(pathname);
 
   useEffect(() => {
-    if (!loading && !authError && !user && !isPublicPath) {
+    if (!loading && !authError && !user && !isPublic) {
       const returnTo = `${window.location.pathname}${window.location.search}`;
       const loginPath = pathname === "/admin" || pathname.startsWith("/admin/")
         ? "/admin/login"
         : "/login";
       setLocation(`${loginPath}?next=${encodeURIComponent(returnTo)}`);
     }
-  }, [authError, isPublicPath, loading, setLocation, user]);
+  }, [authError, isPublic, loading, pathname, setLocation, user]);
 
-  if (!isPublicPath && (loading || (!user && !authError))) {
+  if (!isPublic && (loading || (!user && !authError))) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground" role="status">
         Checking your session...
@@ -149,7 +169,7 @@ function AuthenticationGate({ children }) {
     );
   }
 
-  if (!isPublicPath && !user && authError) {
+  if (!isPublic && !user && authError) {
     return (
       <div className="grid min-h-screen place-items-center px-4 text-center">
         <div className="max-w-md">

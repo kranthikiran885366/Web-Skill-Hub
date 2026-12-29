@@ -146,6 +146,25 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalizedId = id.replace(/\\/g, "/");
+          if (!normalizedId.includes("node_modules")) return undefined;
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(normalizedId)) return "react-vendor";
+          if (/node_modules\/(@radix-ui|cmdk)\//.test(normalizedId)) return "ui-vendor";
+          if (/node_modules\/(recharts|d3-|victory-vendor)\//.test(normalizedId)) return "charts-vendor";
+          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(normalizedId)) return "motion-vendor";
+          if (/node_modules\/@tanstack\/react-query\//.test(normalizedId)) return "query-vendor";
+          if (/node_modules\/lucide-react\//.test(normalizedId)) return "lucide-vendor";
+          if (/node_modules\/react-icons\//.test(normalizedId)) return "react-icons-vendor";
+          if (/node_modules\/(wouter|react-hook-form|@hookform)\//.test(normalizedId)) return "forms-vendor";
+          if (/node_modules\/(zod|date-fns|clsx|tailwind-merge)\//.test(normalizedId)) return "utils-vendor";
+          return "vendor";
+        },
+      },
+    },
   },
   server: {
     port,

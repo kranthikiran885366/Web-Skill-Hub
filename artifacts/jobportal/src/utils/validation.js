@@ -39,7 +39,9 @@ export const signupSchema = z
     password: passwordSchema,
     confirmPassword: z.string().min(1, "Please confirm your password"),
     role: z.enum(["seeker", "recruiter"], { message: "Pick a role" }),
-    agree: z.literal(true, { message: "You must accept the terms to continue" }),
+    agree: z.boolean().refine((value) => value, {
+      message: "You must accept the terms to continue",
+    }),
   })
   .refine((d) => d.password === d.confirmPassword, {
     message: "Passwords don't match",
