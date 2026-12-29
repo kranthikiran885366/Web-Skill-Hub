@@ -24,7 +24,7 @@
     "express-rate-limit": "^7.5.0",
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.7.0",
-    "pino": "^9",
+    "pino": "^10",
     "pino-http": "^10"
   },
   "devDependencies": {
