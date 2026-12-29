@@ -21,11 +21,19 @@ env:
   ECR_REPOSITORY: launchgrid-api
   APP_RUNNER_SERVICE_ARN: ${{ secrets.APP_RUNNER_SERVICE_ARN }}
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Build & Deploy API
     if: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' && secrets.APP_RUNNER_SERVICE_ARN != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 40
 
     permissions:
       id-token: write
@@ -33,19 +41,19 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          region: ${{ env.AWS_REGION }}
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47
 
       - name: Build, tag, and push Docker image to ECR
         id: build-image
@@ -55,12 +63,12 @@ jobs:
         run: |
           docker build \
             --platform linux/amd64 \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" \
             .
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
-          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Update App Runner image to new tag
         env:
@@ -68,8 +76,8 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           aws apprunner update-service \
-            --service-arn ${{ env.APP_RUNNER_SERVICE_ARN }} \
-            --region ${{ env.AWS_REGION }} \
+            --service-arn "$APP_RUNNER_SERVICE_ARN" \
+            --region "$AWS_REGION" \
             --source-configuration "{
               \"ImageRepository\": {
                 \"ImageIdentifier\": \"$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG\",
@@ -82,8 +90,8 @@ jobs:
           echo "Waiting for App Runner service to reach RUNNING state..."
           for i in $(seq 1 40); do
             STATUS=$(aws apprunner describe-service \
-              --service-arn ${{ env.APP_RUNNER_SERVICE_ARN }} \
-              --region ${{ env.AWS_REGION }} \
+              --service-arn "$APP_RUNNER_SERVICE_ARN" \
+              --region "$AWS_REGION" \
               --query 'Service.Status' --output text)
             echo "[${i}/40] Status: $STATUS"
             if [ "$STATUS" = "RUNNING" ]; then
@@ -102,10 +110,10 @@ jobs:
       - name: Verify health endpoint
         run: |
           SERVICE_URL=$(aws apprunner describe-service \
-            --service-arn ${{ env.APP_RUNNER_SERVICE_ARN }} \
-            --region ${{ env.AWS_REGION }} \
+            --service-arn "$APP_RUNNER_SERVICE_ARN" \
+            --region "$AWS_REGION" \
             --query 'Service.ServiceUrl' --output text)
           echo "Checking https://$SERVICE_URL/api/healthz"
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://$SERVICE_URL/api/healthz")
+          HTTP_STATUS=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out "%{http_code}" "https://$SERVICE_URL/api/healthz")
           echo "Health check HTTP status: $HTTP_STATUS"
           [ "$HTTP_STATUS" = "200" ] || { echo "Health check failed"; exit 1; }

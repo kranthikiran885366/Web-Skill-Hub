@@ -17,11 +17,19 @@ on:
 env:
   AWS_REGION: us-east-1
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-frontend-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Trigger Amplify Build
     if: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' && secrets.AMPLIFY_APP_ID != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     permissions:
       id-token: write
@@ -29,28 +37,34 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Trigger Amplify build
+        env:
+          AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
         run: |
           aws amplify start-job \
-            --app-id ${{ secrets.AMPLIFY_APP_ID }} \
+            --app-id "$AMPLIFY_APP_ID" \
             --branch-name main \
             --job-type RELEASE \
             --region ${{ env.AWS_REGION }}
 
       - name: Wait for Amplify build
+        env:
+          AMPLIFY_APP_ID: ${{ secrets.AMPLIFY_APP_ID }}
         run: |
           echo "Waiting for Amplify build to complete..."
           for i in $(seq 1 40); do
             JOB_STATUS=$(aws amplify list-jobs \
-              --app-id ${{ secrets.AMPLIFY_APP_ID }} \
+              --app-id "$AMPLIFY_APP_ID" \
               --branch-name main \
               --max-results 1 \
               --region ${{ env.AWS_REGION }} \

@@ -19,31 +19,39 @@ env:
   EKS_CLUSTER: launchgrid-cluster
   NAMESPACE: launchgrid
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-eks-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Build & Deploy to EKS
     if: ${{ secrets.AWS_DEPLOY_ROLE_ARN != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 40
 
     permissions:
       id-token: write
-      contents: write
+      contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          region: ${{ env.AWS_REGION }}
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47
 
       - name: Build, tag, and push image to ECR
         id: build
@@ -53,24 +61,24 @@ jobs:
         run: |
           docker build \
             --platform linux/amd64 \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+            -t "$ECR_REGISTRY/$ECR_REPOSITORY:latest" \
             .
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
-          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Update kubeconfig for EKS
         run: |
           aws eks update-kubeconfig \
-            --name ${{ env.EKS_CLUSTER }} \
-            --region ${{ env.AWS_REGION }}
+            --name "$EKS_CLUSTER" \
+            --region "$AWS_REGION"
 
       - name: Verify production secret exists
         run: |
           kubectl apply -f k8s/base/namespace.yaml
           kubectl get secret launchgrid-secrets \
-            --namespace "${{ env.NAMESPACE }}" >/dev/null || {
+            --namespace "$NAMESPACE" >/dev/null || {
               echo "::error::Kubernetes Secret launchgrid-secrets is missing. Provision it from a trusted secret manager before deploying."
               exit 1
             }
@@ -91,16 +99,16 @@ jobs:
       - name: Wait for rollout
         run: |
           kubectl rollout status deployment/launchgrid-api \
-            -n ${{ env.NAMESPACE }} \
+            -n "$NAMESPACE" \
             --timeout=300s
 
       - name: Verify health endpoint via ALB
         run: |
           ALB=$(kubectl get ingress launchgrid-api \
-            -n ${{ env.NAMESPACE }} \
+            -n "$NAMESPACE" \
             -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
           echo "ALB: $ALB"
           sleep 10
-          HTTP=$(curl -s -o /dev/null -w "%{http_code}" "https://$ALB/api/healthz" || echo "000")
+          HTTP=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out "%{http_code}" "https://$ALB/api/healthz" || echo "000")
           echo "Health check: $HTTP"
           [ "$HTTP" = "200" ] || { echo "Health check failed"; exit 1; }

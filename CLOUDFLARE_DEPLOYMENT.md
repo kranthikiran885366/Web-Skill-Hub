@@ -23,10 +23,20 @@ If you are using the Cloudflare Workers Git integration instead of Pages, deploy
 Keep the install and Vite build commands above. Set the Worker deploy command to run from the frontend package directory so Wrangler reads its config instead of trying to detect the monorepo root:
 
 ```sh
-cd artifacts/jobportal && npx wrangler deploy
+cd artifacts/jobportal && corepack pnpm dlx wrangler@4.177.0 deploy
 ```
 
 Set `VITE_API_URL` to the public API origin plus `/api` in the build environment before deployment. If it is not set, the UI can load but API-backed features will request `/api` from the static Worker and fail.
+
+For CLI deployments, use a Cloudflare API token scoped to the target account and Worker deployment. Export it as `CLOUDFLARE_API_TOKEN` in the local environment; do not put it in a repository file or paste it into chat. Avoid Wrangler's broad OAuth login when a narrowly scoped API token is available.
+
+From the repository root, build and deploy with:
+
+```sh
+VITE_API_URL=https://<your-api-host>/api corepack pnpm --filter @workspace/jobportal build
+cd artifacts/jobportal
+corepack pnpm dlx wrangler@4.177.0 deploy
+```
 
 ## API host configuration
 
