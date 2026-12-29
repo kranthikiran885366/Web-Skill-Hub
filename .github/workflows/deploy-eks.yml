@@ -66,6 +66,15 @@ jobs:
             --name ${{ env.EKS_CLUSTER }} \
             --region ${{ env.AWS_REGION }}
 
+      - name: Verify production secret exists
+        run: |
+          kubectl apply -f k8s/base/namespace.yaml
+          kubectl get secret launchgrid-secrets \
+            --namespace "${{ env.NAMESPACE }}" >/dev/null || {
+              echo "::error::Kubernetes Secret launchgrid-secrets is missing. Provision it from a trusted secret manager before deploying."
+              exit 1
+            }
+
       - name: Update kustomize image tag
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}

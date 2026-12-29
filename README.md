@@ -56,4 +56,6 @@ The frontend tests cover public landing/browsing routes, protected account route
 
 The frontend is a static SPA. Set `VITE_API_URL` to the public API origin plus `/api` at frontend build time, then deploy `artifacts/jobportal/dist/public`. The Express API must run separately on a Node.js host with MongoDB and its required environment variables.
 
+For the EKS workflow, provision the `launchgrid-secrets` Kubernetes Secret in the `launchgrid` namespace from a trusted secret source before deploying. The workflow fails before applying application manifests if the Secret is missing; no placeholder Secret is included in Kustomize.
+
 See [Cloudflare deployment](./CLOUDFLARE_DEPLOYMENT.md) and [AWS deployment](./AWS_DEPLOYMENT.md) for provider-specific steps. For Cloudflare Workers, `artifacts/jobportal/wrangler.jsonc` enables SPA route fallback.
